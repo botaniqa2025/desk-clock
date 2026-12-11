@@ -4,21 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DeskClock Pro</title>
-  <!-- Google Fonts per gli stili dell'orologio -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Chakra+Petch:wght@700&family=Inter:wght@700;800&family=JetBrains+Mono:wght@700;800&family=Orbitron:wght@700;800&family=Playfair+Display:wght@700;800&family=Quicksand:wght@700&family=Silkscreen:wght@700&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-color: #09090b;
-      --card-bg: rgba(24, 24, 27, 0.72);
-      --card-border: rgba(255, 255, 255, 0.12);
+      --card-bg: rgba(24, 24, 27, 0.75);
+      --card-border: rgba(255, 255, 255, 0.14);
       --text-color: #f4f4f5;
       --accent-color: #38bdf8;
       --card-radius: 20px;
       --clock-scale: 1;
       --digit-width: 0.78ch;
       --clock-font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --shift-x: 0px;
+      --shift-y: 0px;
     }
 
     * {
@@ -42,83 +43,83 @@
       transition: filter 0.4s ease;
     }
 
-    body.idle {
-      cursor: none;
-    }
+    body.idle { cursor: none; }
+    body.night-mode { filter: brightness(0.42) contrast(0.95); }
 
-    /* MODALITÀ NOTTE (DIMMER) */
-    body.night-mode {
-      filter: brightness(0.42) contrast(0.95);
-    }
-
-    /* BARRA AVANZAMENTO TIMER IN ALTO */
+    /* BARRA AVANZAMENTO TIMER */
     #timer-progress-bar {
       position: fixed;
-      top: 0;
-      left: 0;
-      height: 4px;
-      width: 0%;
+      top: 0; left: 0; height: 4px; width: 0%;
       background: var(--accent-color);
       box-shadow: 0 0 15px var(--accent-color);
       z-index: 20;
       transition: width 0.2s linear;
     }
 
-    /* LIVELLO SFONDO CANVAS & IMMAGINE CUSTOM */
+    /* SFONDI */
     #bg-canvas, #bg-image-layer {
       position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-      pointer-events: none;
+      inset: 0; width: 100%; height: 100%;
+      z-index: 0; pointer-events: none;
     }
 
     #bg-image-layer {
-      background-size: cover;
-      background-position: center;
-      opacity: 0;
-      transition: opacity 0.5s ease;
+      background-size: cover; background-position: center;
+      opacity: 0; transition: opacity 0.5s ease;
       filter: blur(4px) brightness(0.45);
       transform: scale(1.03);
     }
+    #bg-image-layer.visible { opacity: 1; }
 
-    #bg-image-layer.visible {
-      opacity: 1;
-    }
-
-    /* CONTENITORE PRINCIPALE */
+    /* CONTENITORE PRINCIPALE CON PIXEL SHIFT ANTI-BURN-IN */
     #clock-stage {
-      transform: scale(var(--clock-scale));
-      transition: transform 0.25s ease;
+      transform: translate(var(--shift-x), var(--shift-y)) scale(var(--clock-scale));
+      transition: transform 0.6s ease;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 20px;
       z-index: 2;
+      max-width: 96vw;
     }
 
     #top-label {
-      font-size: clamp(0.95rem, 2vw, 1.45rem);
-      letter-spacing: 0.18em;
+      font-size: clamp(0.9rem, 1.9vw, 1.4rem);
+      letter-spacing: 0.16em;
       text-transform: uppercase;
-      opacity: 0.85;
+      opacity: 0.88;
       font-weight: 600;
       text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
       justify-content: center;
     }
 
+    #weather-pill {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.82em;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+    #weather-pill.visible { display: inline-flex; }
+
+    /* LAYOUT BASE CIFRE */
     .digits-row {
       display: flex;
       align-items: center;
       justify-content: center;
       gap: clamp(10px, 2vw, 26px);
       font-family: var(--clock-font);
+      position: relative;
     }
 
     .time-unit {
@@ -127,9 +128,10 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      position: relative;
+      transition: all 0.25s ease;
     }
 
-    /* LARGHEZZA REGOLABILE PER OGNI SINGOLA CIFRA */
     .digit-char {
       display: inline-flex;
       align-items: center;
@@ -157,80 +159,262 @@
       to { opacity: 1; }
     }
 
-    /* --- STILE 1: FLIP CARD --- */
+    /* ============================================================
+       13 STILI OROLOGIO
+       ============================================================ */
+
+    /* 1. FLIP 3D SPLIT-FLAP */
     .style-flip .time-unit {
-      position: relative;
-      background: var(--card-bg);
+      background: linear-gradient(180deg, rgba(38, 38, 44, 0.88) 0%, rgba(20, 20, 24, 0.92) 50%, rgba(30, 30, 36, 0.88) 50.5%, rgba(16, 16, 20, 0.95) 100%);
       backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
       border: 1px solid var(--card-border);
       border-radius: var(--card-radius);
       width: clamp(110px, 22vw, 260px);
       height: clamp(130px, 26vw, 300px);
       font-size: clamp(4.2rem, 12.5vw, 11.5rem);
       font-weight: 800;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
       overflow: hidden;
     }
-
     .style-flip .time-unit::after {
       content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 50%;
-      height: 2px;
-      background: rgba(0, 0, 0, 0.55);
-      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
+      position: absolute; left: 0; right: 0; top: 50%; height: 2px;
+      background: rgba(0, 0, 0, 0.75);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1);
+      z-index: 3;
+    }
+    .style-flip .flip-animate {
+      animation: splitFlap3D 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: center center;
+    }
+    @keyframes splitFlap3D {
+      0% { transform: perspective(700px) rotateX(-42deg) scaleY(0.92); filter: brightness(1.4); }
+      55% { transform: perspective(700px) rotateX(10deg) scaleY(1.01); }
+      100% { transform: perspective(700px) rotateX(0deg) scaleY(1); filter: brightness(1); }
     }
 
-    .flip-animate {
-      animation: cardFlip 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    @keyframes cardFlip {
-      0% { transform: perspective(600px) rotateX(-25deg) scale(0.96); filter: brightness(1.35); }
-      100% { transform: perspective(600px) rotateX(0deg) scale(1); filter: brightness(1); }
-    }
-
-    /* --- STILE 2: DIGITALE MINIMAL / NEON (SI ADATTA ALLA SPAZIATURA SCELTA) --- */
+    /* 2. DIGITALE MINIMAL */
     .style-minimal .time-unit {
-      background: transparent;
-      border: none;
-      box-shadow: none;
       width: calc(var(--digit-width) * 2.08);
       font-size: clamp(4.8rem, 15.5vw, 14.5rem);
       font-weight: 800;
-      letter-spacing: 0;
-      text-shadow: 0 4px 30px rgba(0, 0, 0, 0.8), 0 0 40px color-mix(in srgb, var(--accent-color) 45%, transparent);
+      text-shadow: 0 4px 30px rgba(0, 0, 0, 0.85), 0 0 40px color-mix(in srgb, var(--accent-color) 45%, transparent);
     }
 
-    /* --- STILE 3: CERCHI / RING --- */
+    /* 3. CERCHIO RING */
     .style-circle .time-unit {
       background: var(--card-bg);
       backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
       border: 4px solid var(--accent-color);
       border-radius: 50%;
       width: clamp(120px, 21vw, 250px);
       height: clamp(120px, 21vw, 250px);
       font-size: clamp(3.3rem, 8.8vw, 8.2rem);
       font-weight: 700;
-      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6), 0 0 30px color-mix(in srgb, var(--accent-color) 25%, transparent);
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6), 0 0 30px color-mix(in srgb, var(--accent-color) 28%, transparent);
     }
 
+    /* 4. NEON TUBE (INSEGNA LUMINOSA) */
+    .style-neon .time-unit {
+      width: calc(var(--digit-width) * 2.12);
+      font-size: clamp(4.8rem, 15vw, 14rem);
+      font-weight: 800;
+      color: #fff;
+      -webkit-text-stroke: 2px var(--accent-color);
+      text-shadow:
+        0 0 8px #fff,
+        0 0 20px var(--accent-color),
+        0 0 45px var(--accent-color),
+        0 0 80px var(--accent-color);
+    }
+
+    /* 5. LED DOT-MATRIX (TABELLONE STADIO) */
+    .style-led .time-unit {
+      background: #0c0d10;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--card-radius);
+      width: clamp(110px, 22vw, 260px);
+      height: clamp(130px, 26vw, 300px);
+      font-size: clamp(4.2rem, 12.5vw, 11.5rem);
+      font-weight: 800;
+      color: var(--accent-color);
+      text-shadow: 0 0 16px var(--accent-color);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1.5px, transparent 1.5px);
+      background-size: 8px 8px;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.9), 0 15px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    /* 6. 7-SEGMENTI RETRO (CASIO / LCD) */
+    .style-retro .time-unit {
+      background: rgba(15, 22, 18, 0.85);
+      border: 2px solid color-mix(in srgb, var(--accent-color) 40%, transparent);
+      border-radius: 12px;
+      width: clamp(110px, 22vw, 260px);
+      height: clamp(130px, 26vw, 300px);
+      font-size: clamp(4rem, 12vw, 11rem);
+      font-weight: 800;
+      font-style: italic;
+      color: var(--accent-color);
+      text-shadow: 0 0 18px color-mix(in srgb, var(--accent-color) 65%, transparent);
+      box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.85);
+    }
+
+    /* 7. GLASSMORPHISM PILLOLA UNICA */
+    .style-glass .digits-row {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-top-color: rgba(255, 255, 255, 0.4);
+      border-radius: 999px;
+      padding: clamp(18px, 3.5vw, 42px) clamp(32px, 6vw, 75px);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+    }
+    .style-glass .time-unit {
+      width: calc(var(--digit-width) * 2.08);
+      font-size: clamp(4.2rem, 13vw, 12rem);
+      font-weight: 800;
+    }
+
+    /* 8. OUTLINE / WIREFRAME (SOLO CONTORNO) */
+    .style-outline .time-unit {
+      width: calc(var(--digit-width) * 2.12);
+      font-size: clamp(4.8rem, 15.5vw, 14.5rem);
+      font-weight: 800;
+      color: transparent;
+      -webkit-text-stroke: 3px var(--accent-color);
+      filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.7));
+    }
+
+    /* 9. CYBERPUNK / GLITCH */
+    .style-cyber .time-unit {
+      width: calc(var(--digit-width) * 2.12);
+      font-size: clamp(4.8rem, 15vw, 14rem);
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: -4px 0 #ff0055, 4px 0 var(--accent-color), 0 0 25px rgba(0, 0, 0, 0.9);
+    }
+    .style-cyber .flip-animate {
+      animation: cyberGlitch 0.3s steps(2, end);
+    }
+    @keyframes cyberGlitch {
+      0% { transform: translate(-4px, 2px) skewX(-8deg); }
+      50% { transform: translate(4px, -2px) skewX(8deg); }
+      100% { transform: translate(0, 0) skewX(0); }
+    }
+
+    /* 10. BRUTALISTA / BLOCCO PIENO INVERTITO */
+    .style-brutal .time-unit {
+      background: var(--accent-color);
+      color: #09090b;
+      border-radius: var(--card-radius);
+      width: clamp(110px, 22vw, 260px);
+      height: clamp(130px, 26vw, 300px);
+      font-size: clamp(4.4rem, 13vw, 12rem);
+      font-weight: 900;
+      box-shadow: 10px 10px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    /* 11. ANALOGICO CLASSICO + DIGITALE IBRIDO */
+    #analog-wrapper {
+      display: none;
+      position: relative;
+      width: clamp(250px, 44vw, 430px);
+      height: clamp(250px, 44vw, 430px);
+      border-radius: 50%;
+      background: var(--card-bg);
+      backdrop-filter: blur(18px);
+      border: 4px solid var(--accent-color);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), 0 0 35px color-mix(in srgb, var(--accent-color) 25%, transparent);
+      align-items: center;
+      justify-content: center;
+    }
+    .style-analog #analog-wrapper { display: flex; }
+    .style-analog #digits-container {
+      position: absolute;
+      bottom: 22%;
+      gap: 4px;
+      background: rgba(0, 0, 0, 0.45);
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .style-analog .time-unit { font-size: clamp(1.1rem, 2.2vw, 1.6rem); width: auto; }
+    .style-analog .digit-char { width: 0.72ch; }
+    .style-analog .separator { font-size: clamp(1.1rem, 2.2vw, 1.6rem); width: 0.35ch; }
+
+    .clock-hand {
+      position: absolute;
+      bottom: 50%;
+      left: 50%;
+      transform-origin: bottom center;
+      border-radius: 999px;
+    }
+    #hand-hour { width: 7px; height: 26%; background: var(--text-color); margin-left: -3.5px; }
+    #hand-min { width: 4.5px; height: 37%; background: var(--text-color); opacity: 0.9; margin-left: -2.25px; }
+    #hand-sec { width: 2px; height: 42%; background: var(--accent-color); margin-left: -1px; box-shadow: 0 0 10px var(--accent-color); }
+    #analog-center-dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: var(--accent-color); z-index: 5;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.8);
+    }
+
+    /* 12. ANELLI CONCENTRICI (APPLE WATCH / RADAR) */
+    #rings-wrapper {
+      display: none;
+      position: relative;
+      width: clamp(260px, 46vw, 450px);
+      height: clamp(260px, 46vw, 450px);
+      align-items: center;
+      justify-content: center;
+    }
+    .style-rings #rings-wrapper { display: flex; }
+    #rings-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .ring-track { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 14; }
+    .ring-prog { fill: none; stroke-linecap: round; stroke-width: 14; transition: stroke-dashoffset 0.25s ease; }
+    .style-rings #digits-container {
+      position: absolute;
+      gap: 4px;
+    }
+    .style-rings .time-unit { font-size: clamp(2.1rem, 4.5vw, 3.6rem); width: auto; font-weight: 800; }
+    .style-rings .digit-char { width: 0.72ch; }
+    .style-rings .separator { font-size: clamp(2rem, 4.2vw, 3.4rem); width: 0.35ch; }
+
+    /* 13. WORD CLOCK (OROLOGIO A PAROLE IN ITALIANO) */
+    #word-clock-box {
+      display: none;
+      text-align: center;
+      font-family: var(--clock-font);
+      font-size: clamp(2.2rem, 5.5vw, 4.8rem);
+      font-weight: 800;
+      line-height: 1.25;
+      max-width: 85vw;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-shadow: 0 6px 30px rgba(0, 0, 0, 0.8);
+    }
+    #word-clock-box .word-highlight {
+      color: var(--accent-color);
+      text-shadow: 0 0 28px color-mix(in srgb, var(--accent-color) 45%, transparent);
+    }
+    .style-words #word-clock-box { display: block; }
+    .style-words #digits-container { display: none !important; }
+
+    /* Solo Secondi gigante */
     .only-seconds .time-unit {
       width: clamp(220px, 42vw, 460px);
       height: clamp(220px, 42vw, 460px);
       font-size: clamp(7.5rem, 23vw, 21rem);
     }
-
-    .style-minimal.only-seconds .time-unit {
+    .style-minimal.only-seconds .time-unit,
+    .style-neon.only-seconds .time-unit,
+    .style-outline.only-seconds .time-unit,
+    .style-cyber.only-seconds .time-unit {
       width: calc(var(--digit-width) * 2.15);
       height: auto;
     }
 
-    /* MINI-WIDGET LIVE SOTTO L'OROLOGIO (SVEGLIA & TIMER COUNTDOWN) */
+    /* MINI-WIDGET LIVE SOTTO L'OROLOGIO */
     #mini-status-dock {
       display: flex;
       flex-wrap: wrap;
@@ -243,9 +427,8 @@
     .mini-pill {
       position: relative;
       overflow: hidden;
-      background: rgba(20, 20, 25, 0.72);
+      background: rgba(20, 20, 25, 0.75);
       backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 999px;
       padding: 8px 20px;
@@ -260,12 +443,7 @@
       cursor: pointer;
       transition: transform 0.2s ease, border-color 0.2s ease;
     }
-
-    .mini-pill:hover {
-      transform: translateY(-2px);
-      border-color: var(--accent-color);
-    }
-
+    .mini-pill:hover { transform: translateY(-2px); border-color: var(--accent-color); }
     .mini-pill .pill-accent {
       color: var(--accent-color);
       font-weight: 800;
@@ -273,12 +451,8 @@
       min-width: 11ch;
       text-align: center;
     }
-
     .mini-pill-bar {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      height: 2.5px;
+      position: absolute; bottom: 0; left: 0; height: 2.5px;
       background: var(--accent-color);
       transition: width 0.3s linear;
     }
@@ -297,160 +471,78 @@
       border: 1px solid rgba(255, 255, 255, 0.14);
       transition: opacity 0.4s ease;
     }
-
-    #tool-subbar.visible {
-      display: flex;
-    }
-
-    body.idle #tool-subbar {
-      opacity: 0.15;
-    }
+    #tool-subbar.visible { display: flex; }
+    body.idle #tool-subbar { opacity: 0.15; }
 
     #laps-list {
-      display: flex;
-      gap: 10px;
-      font-size: 0.85rem;
-      opacity: 0.85;
+      display: flex; gap: 10px; font-size: 0.85rem; opacity: 0.85;
       font-variant-numeric: tabular-nums;
     }
 
-    /* OVERLAY ALLARME / FINE TIMER */
+    /* OVERLAY ALLARME */
     #alert-overlay {
-      position: fixed;
-      inset: 0;
+      position: fixed; inset: 0;
       background: rgba(0, 0, 0, 0.85);
       backdrop-filter: blur(14px);
-      z-index: 50;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 20px;
-      text-align: center;
-      padding: 20px;
+      z-index: 50; display: none;
+      flex-direction: column; align-items: center; justify-content: center;
+      gap: 20px; text-align: center; padding: 20px;
     }
-
-    #alert-overlay.active {
-      display: flex;
-      animation: alertPulse 1s infinite alternate;
-    }
-
+    #alert-overlay.active { display: flex; animation: alertPulse 1s infinite alternate; }
     @keyframes alertPulse {
       from { box-shadow: inset 0 0 40px color-mix(in srgb, var(--accent-color) 30%, transparent); }
       to { box-shadow: inset 0 0 110px color-mix(in srgb, var(--accent-color) 75%, transparent); }
     }
+    #alert-title { font-size: clamp(2rem, 5vw, 4rem); font-weight: 800; color: var(--accent-color); }
 
-    #alert-title {
-      font-size: clamp(2rem, 5vw, 4rem);
-      font-weight: 800;
-      color: var(--accent-color);
-    }
-
-    /* --- BARRA CONTROLLI FLOTTANTE (AUTO-HIDE) --- */
+    /* BARRA CONTROLLI FLOTTANTE */
     #controls-bar {
       position: fixed;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(18, 18, 22, 0.9);
+      bottom: 14px; left: 50%; transform: translateX(-50%);
+      background: rgba(18, 18, 22, 0.92);
       backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
       border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 18px;
-      padding: 10px 14px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      max-width: 98vw;
-      z-index: 10;
-      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.7);
+      padding: 9px 13px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 7px; max-width: 98vw; z-index: 10;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.72);
       transition: opacity 0.4s ease, transform 0.4s ease;
     }
-
     body.idle #controls-bar {
-      opacity: 0;
-      transform: translate(-50%, 25px);
-      pointer-events: none;
+      opacity: 0; transform: translate(-50%, 25px); pointer-events: none;
     }
 
     .ctrl-group {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      padding-right: 8px;
-      border-right: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex; align-items: center; gap: 5px;
+      padding-right: 7px; border-right: 1px solid rgba(255, 255, 255, 0.12);
     }
-
-    .ctrl-group:last-child {
-      border-right: none;
-      padding-right: 0;
-    }
+    .ctrl-group:last-child { border-right: none; padding-right: 0; }
 
     button, select, input[type="number"], input[type="time"], input[type="text"] {
       background: rgba(255, 255, 255, 0.08);
       color: #fff;
       border: 1px solid rgba(255, 255, 255, 0.12);
-      padding: 6px 9px;
-      border-radius: 10px;
-      font-size: 0.76rem;
+      padding: 5px 8px;
+      border-radius: 9px;
+      font-size: 0.75rem;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.2s ease;
     }
-
-    input[type="number"] {
-      width: 60px;
-      text-align: center;
-      cursor: text;
-    }
-
-    input[type="text"] {
-      width: 135px;
-      cursor: text;
-    }
-
-    button:hover, select:hover {
-      background: rgba(255, 255, 255, 0.17);
-    }
-
-    button.active {
-      background: var(--accent-color);
-      color: #09090b;
-      border-color: var(--accent-color);
-    }
-
-    select option {
-      background: #18181b;
-      color: #fff;
-    }
+    input[type="number"] { width: 58px; text-align: center; cursor: text; }
+    input[type="text"] { width: 135px; cursor: text; }
+    button:hover, select:hover { background: rgba(255, 255, 255, 0.17); }
+    button.active { background: var(--accent-color); color: #09090b; border-color: var(--accent-color); }
+    select option { background: #18181b; color: #fff; }
 
     .color-dot {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      padding: 0;
+      width: 17px; height: 17px; border-radius: 50%; padding: 0;
       border: 2px solid rgba(255, 255, 255, 0.25);
     }
-
-    .color-dot.active {
-      transform: scale(1.22);
-      border-color: #fff;
-    }
-
-    input[type="color"] {
-      width: 22px;
-      height: 22px;
-      border: none;
-      background: transparent;
-      cursor: pointer;
-      padding: 0;
-    }
-
-    .hidden-input {
-      display: none;
-    }
+    .color-dot.active { transform: scale(1.22); border-color: #fff; }
+    input[type="color"] { width: 21px; height: 21px; border: none; background: transparent; cursor: pointer; padding: 0; }
+    .hidden-input { display: none; }
   </style>
 </head>
 <body class="style-flip">
@@ -466,8 +558,36 @@
   <main id="clock-stage">
     <div id="top-label">
       <span id="date-display">Venerdì 11 Dicembre</span>
+      <span id="weather-pill" title="Clicca per aggiornare il meteo">🌡️ --°C</span>
     </div>
 
+    <!-- QUADRANTE ANALOGICO (Visibile solo in stile Analogico) -->
+    <div id="analog-wrapper">
+      <div class="clock-hand" id="hand-hour"></div>
+      <div class="clock-hand" id="hand-min"></div>
+      <div class="clock-hand" id="hand-sec"></div>
+      <div id="analog-center-dot"></div>
+    </div>
+
+    <!-- ANELLI CONCENTRICI (Visibili solo in stile Anelli) -->
+    <div id="rings-wrapper">
+      <svg id="rings-svg" viewBox="0 0 300 300">
+        <!-- Ore (Interno) -->
+        <circle class="ring-track" cx="150" cy="150" r="82" />
+        <circle class="ring-prog" id="ring-h" cx="150" cy="150" r="82" stroke="var(--accent-color)" stroke-dasharray="515" stroke-dashoffset="515" opacity="0.55" />
+        <!-- Minuti (Medio) -->
+        <circle class="ring-track" cx="150" cy="150" r="108" />
+        <circle class="ring-prog" id="ring-m" cx="150" cy="150" r="108" stroke="var(--accent-color)" stroke-dasharray="678" stroke-dashoffset="678" opacity="0.8" />
+        <!-- Secondi (Esterno) -->
+        <circle class="ring-track" cx="150" cy="150" r="134" />
+        <circle class="ring-prog" id="ring-s" cx="150" cy="150" r="134" stroke="var(--accent-color)" stroke-dasharray="842" stroke-dashoffset="842" />
+      </svg>
+    </div>
+
+    <!-- OROLOGIO A PAROLE (Visibile solo in stile Word Clock) -->
+    <div id="word-clock-box">SONO LE VENTI E ZERO SEI</div>
+
+    <!-- BLOCCHI CIFRE -->
     <div class="digits-row" id="digits-container">
       <div class="time-unit" id="unit-1"><span class="digit-char">0</span><span class="digit-char">0</span></div>
       <div class="separator" id="sep-1">:</div>
@@ -476,7 +596,7 @@
       <div class="time-unit" id="unit-3"><span class="digit-char">0</span><span class="digit-char">0</span></div>
     </div>
 
-    <!-- MINI-WIDGET LIVE SOTTO L'OROLOGIO (SVEGLIA & TIMER COUNTDOWN) -->
+    <!-- MINI-WIDGET LIVE SOTTO L'OROLOGIO -->
     <div id="mini-status-dock"></div>
 
     <!-- SOTTO-BARRA STRUMENTI -->
@@ -504,11 +624,23 @@
       <button class="app-mode-btn" data-app="alarm">Sveglia</button>
     </div>
 
-    <!-- Stile Grafico & Font -->
+    <!-- 13 Stili Orologio & Font -->
     <div class="ctrl-group">
-      <button class="style-btn active" data-style="style-flip">Flip</button>
-      <button class="style-btn" data-style="style-minimal">Minimal</button>
-      <button class="style-btn" data-style="style-circle">Cerchio</button>
+      <select id="style-select" title="Stile grafico dell'orologio">
+        <option value="style-flip">Stile: Flip 3D</option>
+        <option value="style-minimal">Stile: Minimal</option>
+        <option value="style-circle">Stile: Cerchio</option>
+        <option value="style-neon">Stile: Neon Tube</option>
+        <option value="style-led">Stile: LED Matrix</option>
+        <option value="style-retro">Stile: 7-Segmenti Retro</option>
+        <option value="style-glass">Stile: Vetro Pillola</option>
+        <option value="style-analog">Stile: Analogico Ibrido</option>
+        <option value="style-rings">Stile: Anelli Concentrici</option>
+        <option value="style-outline">Stile: Solo Contorno</option>
+        <option value="style-cyber">Stile: Cyberpunk Glitch</option>
+        <option value="style-brutal">Stile: Blocco Invertito</option>
+        <option value="style-words">Stile: Orologio a Parole</option>
+      </select>
       <select id="font-select" title="Font dell'orologio">
         <option value="'Inter', sans-serif">Font: Moderno</option>
         <option value="'Orbitron', sans-serif">Font: Digitale Sci-Fi</option>
@@ -550,14 +682,20 @@
       <input type="file" id="custom-bg-input" class="hidden-input" accept="image/*" />
     </div>
 
-    <!-- Audio & Suonerie -->
+    <!-- Audio, Ambient & Suonerie -->
     <div class="ctrl-group">
       <button id="tick-toggle-btn" title="Suono scatto meccanico">🔇 Tick</button>
+      <select id="ambient-select" title="Suoni ambientali di sottofondo">
+        <option value="off">🎧 Ambient: Off</option>
+        <option value="rain">🎧 Pioggia</option>
+        <option value="fire">🎧 Camino / Fuoco</option>
+        <option value="white">🎧 Rumore Bianco</option>
+      </select>
       <select id="sound-select" title="Suoneria allarme">
-        <option value="digital">Suono: Bip Digitale</option>
-        <option value="zen">Suono: Campana Zen</option>
-        <option value="soft">Suono: Melodia Soft</option>
-        <option value="radar">Suono: Radar Sveglia</option>
+        <option value="digital">🔔 Bip Digitale</option>
+        <option value="zen">🔔 Campana Zen</option>
+        <option value="soft">🔔 Melodia Soft</option>
+        <option value="radar">🔔 Radar Sveglia</option>
         <option value="custom" id="custom-sound-opt" disabled>Audio Caricato</option>
       </select>
       <button id="test-sound-btn" title="Ascolta anteprima suoneria">▶</button>
@@ -585,13 +723,15 @@
       <button id="save-preset-btn" title="Salva configurazione attuale nello slot selezionato">💾</button>
     </div>
 
-    <!-- Scala, Spaziatura Cifre, Notte, Wake Lock & Fullscreen -->
+    <!-- Scala, Spaziatura, Meteo, Anti-Burn-In, Notte, WakeLock & Fullscreen -->
     <div class="ctrl-group">
       <button id="scale-down" title="Rimpicciolisci orologio">A-</button>
       <button id="scale-up" title="Ingrandisci orologio">A+</button>
       <button id="spacing-down" title="Avvicina le cifre tra loro">↔-</button>
       <button id="spacing-up" title="Allarga lo spazio tra le cifre">↔+</button>
-      <button id="night-mode-btn" title="Modalità Notte (abbassa luminosità)">🌙 Notte</button>
+      <button id="weather-btn" title="Mostra/Nascondi Meteo Live">🌡️</button>
+      <button id="burnin-btn" title="Protezione Anti-Burn-In (Pixel Shift)">🛡️</button>
+      <button id="night-mode-btn" title="Modalità Notte (abbassa luminosità)">🌙</button>
       <button id="wakelock-btn" title="Impedisci spegnimento schermo">☀️</button>
       <button id="fullscreen-btn" title="Schermo intero (Tasto F)">⛶</button>
     </div>
@@ -605,7 +745,9 @@
     const sep1 = document.getElementById('sep-1');
     const sep2 = document.getElementById('sep-2');
     const dateEl = document.getElementById('date-display');
+    const weatherPill = document.getElementById('weather-pill');
     const digitsContainer = document.getElementById('digits-container');
+    const wordClockBox = document.getElementById('word-clock-box');
     const miniStatusDock = document.getElementById('mini-status-dock');
     const toolSubbar = document.getElementById('tool-subbar');
     const lapsList = document.getElementById('laps-list');
@@ -628,6 +770,8 @@
       tickSound: false,
       ringtone: 'digital',
       nightMode: false,
+      weatherOn: false,
+      antiBurnIn: false,
       alarmTime: null,
       alarmLabel: 'Fine turno',
       alarmSetTimestamp: null
@@ -641,33 +785,82 @@
     let activePresetSlot = 0;
     let savedPresets = JSON.parse(localStorage.getItem('deskclock_presets') || 'null') || [
       { style: 'style-flip', font: "'Inter', sans-serif", bgMode: 'stars', accent: '#38bdf8', isRounded: true, displayFormat: 'hms', digitWidth: 0.78 },
-      { style: 'style-minimal', font: "'Orbitron', sans-serif", bgMode: 'grid', accent: '#ef4444', isRounded: false, displayFormat: 'hms', digitWidth: 0.88 },
-      { style: 'style-circle', font: "'Quicksand', sans-serif", bgMode: 'aurora', accent: '#22c55e', isRounded: true, displayFormat: 'hm', digitWidth: 0.75 },
-      { style: 'style-flip', font: "'JetBrains Mono', monospace", bgMode: 'oled', accent: '#facc15', isRounded: false, displayFormat: 'hms', digitWidth: 0.78 }
+      { style: 'style-neon', font: "'Orbitron', sans-serif", bgMode: 'grid', accent: '#ef4444', isRounded: false, displayFormat: 'hms', digitWidth: 0.85 },
+      { style: 'style-rings', font: "'Quicksand', sans-serif", bgMode: 'aurora', accent: '#22c55e', isRounded: true, displayFormat: 'hms', digitWidth: 0.72 },
+      { style: 'style-words', font: "'Playfair Display', serif", bgMode: 'embers', accent: '#facc15', isRounded: false, displayFormat: 'hm', digitWidth: 0.78 }
     ];
 
     let appMode = 'clock';
     let last1 = '', last2 = '', last3 = '';
-
-    let timerTotalSec = 300;
-    let timerRemainingSec = 300;
-    let timerRunning = false;
-    let swElapsedMs = 0;
-    let swRunning = false;
-    let swLastTick = 0;
-    let swLaps = [];
+    let timerTotalSec = 300, timerRemainingSec = 300, timerRunning = false;
+    let swElapsedMs = 0, swRunning = false, swLastTick = 0, swLaps = [];
     let alarmTriggeredMinute = '';
 
-    /* ================= MOTORE AUDIO ================= */
+    /* ================= MOTORE AUDIO & SUONI AMBIENTALI ================= */
     let audioCtx = null;
     let alarmLoopInterval = null;
     let customAudioObj = null;
+    let ambientNode = null;
+    let ambientGain = null;
 
     function getAudioCtx() {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
       return audioCtx;
     }
+
+    function setAmbientSound(type) {
+      if (ambientNode) {
+        try { ambientNode.stop(); ambientNode.disconnect(); } catch (e) {}
+        ambientNode = null;
+      }
+      if (type === 'off') return;
+
+      const ctx = getAudioCtx();
+      const bufferSize = ctx.sampleRate * 3;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+
+      let lastOut = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        if (type === 'white') {
+          data[i] = white * 0.25;
+        } else if (type === 'rain') {
+          // Rumore rosa filtrato morbido
+          data[i] = (lastOut + 0.04 * white) / 1.04;
+          lastOut = data[i];
+          data[i] *= 1.8;
+        } else if (type === 'fire') {
+          // Rumore marrone profondo + crepitii casuali
+          data[i] = (lastOut + 0.02 * white) / 1.02;
+          lastOut = data[i];
+          const crackle = Math.random() > 0.9985 ? (Math.random() * 0.9 - 0.45) : 0;
+          data[i] = data[i] * 2.4 + crackle;
+        }
+      }
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      noise.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = type === 'rain' ? 1100 : type === 'fire' ? 420 : 2800;
+
+      ambientGain = ctx.createGain();
+      ambientGain.gain.value = 0.18;
+
+      noise.connect(filter);
+      filter.connect(ambientGain);
+      ambientGain.connect(ctx.destination);
+      noise.start();
+      ambientNode = noise;
+    }
+
+    document.getElementById('ambient-select').addEventListener('change', (e) => {
+      setAmbientSound(e.target.value);
+    });
 
     function playMechanicalTick() {
       if (!prefs.tickSound) return;
@@ -693,7 +886,6 @@
       }
       const ctx = getAudioCtx();
       const now = ctx.currentTime;
-
       if (type === 'digital') {
         [0, 0.15, 0.3, 0.45].forEach(offset => {
           const osc = ctx.createOscillator();
@@ -744,21 +936,116 @@
       playRingtoneOnce(prefs.ringtone);
       alarmLoopInterval = setInterval(() => playRingtoneOnce(prefs.ringtone), 2200);
     }
-
     function stopAlarmSound() {
       clearInterval(alarmLoopInterval);
       if (customAudioObj) { customAudioObj.pause(); customAudioObj.currentTime = 0; }
     }
 
-    /* ================= CALCOLO CONTO ALLA ROVESCIA SVEGLIA & MINI-DOCK ================= */
+    /* ================= METEO LIVE (OPEN-METEO GRATUITO) ================= */
+    const weatherBtn = document.getElementById('weather-btn');
+    function fetchWeather() {
+      if (!prefs.weatherOn) {
+        weatherPill.classList.remove('visible');
+        return;
+      }
+      weatherPill.classList.add('visible');
+      weatherPill.textContent = '🌡️ Caricamento...';
+
+      const loadByCoords = async (lat, lon) => {
+        try {
+          const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}¤t_weather=true`);
+          const data = await res.json();
+          const cw = data.current_weather;
+          const temp = Math.round(cw.temperature);
+          const code = cw.weathercode;
+          let icon = '☀️', desc = 'Sereno';
+          if (code >= 1 && code <= 3) { icon = '⛅'; desc = 'Nuvoloso'; }
+          else if (code >= 45 && code <= 48) { icon = '🌫️'; desc = 'Nebbia'; }
+          else if (code >= 51 && code <= 67) { icon = '🌧️'; desc = 'Pioggia'; }
+          else if (code >= 71 && code <= 77) { icon = '❄️'; desc = 'Neve'; }
+          else if (code >= 80) { icon = '⛈️'; desc = 'Temporale'; }
+          weatherPill.textContent = `${icon} ${temp}°C • ${desc}`;
+        } catch (e) {
+          weatherPill.textContent = '🌡️ Meteo N/D';
+        }
+      };
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          pos => loadByCoords(pos.coords.latitude, pos.coords.longitude),
+          () => loadByCoords(41.63, 15.91) // Fallback Puglia / Manfredonia
+        );
+      } else {
+        loadByCoords(41.63, 15.91);
+      }
+    }
+
+    weatherBtn.addEventListener('click', () => {
+      prefs.weatherOn = !prefs.weatherOn;
+      weatherBtn.classList.toggle('active', prefs.weatherOn);
+      savePrefs();
+      fetchWeather();
+    });
+    weatherPill.addEventListener('click', fetchWeather);
+
+    /* ================= PROTEZIONE ANTI-BURN-IN (PIXEL SHIFT) ================= */
+    const burnInBtn = document.getElementById('burnin-btn');
+    burnInBtn.addEventListener('click', () => {
+      prefs.antiBurnIn = !prefs.antiBurnIn;
+      burnInBtn.classList.toggle('active', prefs.antiBurnIn);
+      if (!prefs.antiBurnIn) {
+        document.documentElement.style.setProperty('--shift-x', '0px');
+        document.documentElement.style.setProperty('--shift-y', '0px');
+      }
+      savePrefs();
+    });
+
+    setInterval(() => {
+      if (!prefs.antiBurnIn) return;
+      const sx = Math.floor(Math.random() * 16) - 8;
+      const sy = Math.floor(Math.random() * 12) - 6;
+      document.documentElement.style.setProperty('--shift-x', `${sx}px`);
+      document.documentElement.style.setProperty('--shift-y', `${sy}px`);
+    }, 45000);
+
+    /* ================= WORD CLOCK IN ITALIANO ================= */
+    function timeToItalianWords(h, m) {
+      const ore = [
+        'MEZZANOTTE', "L'UNA", 'LE DUE', 'LE TRE', 'LE QUATTRO', 'LE CINQUE',
+        'LE SEI', 'LE SETTE', 'LE OTTO', 'LE NOVE', 'LE DIECI', 'LE UNDICI',
+        'MEZZOGIORNO', "L'UNA", 'LE DUE', 'LE TRE', 'LE QUATTRO', 'LE CINQUE',
+        'LE SEI', 'LE SETTE', 'LE OTTO', 'LE NOVE', 'LE DIECI', 'LE UNDICI'
+      ];
+      const numWords = [
+        'IN PUNTO', 'E UNO', 'E DUE', 'E TRE', 'E QUATTRO', 'E CINQUE',
+        'E SEI', 'E SETTE', 'E OTTO', 'E NOVE', 'E DIECI',
+        'E UNDICI', 'E DODICI', 'E TREDICI', 'E QUATTORDICI', 'E UN QUARTO',
+        'E SEDICI', 'E DICIASSETTE', 'E DICIOTTO', 'E DICIANNOVE', 'E VENTI',
+        'E VENTUNO', 'E VENTIDUE', 'E VENTITRÉ', 'E VENTIQUATTRO', 'E VENTICINQUE',
+        'E VENTISEI', 'E VENTISETTE', 'E VENTOTTO', 'E VENTINOVE', 'E MEZZA'
+      ];
+      const prefix = (h === 0 || h === 1 || h === 12 || h === 13) ? 'È' : 'SONO';
+      const hourStr = ore[h];
+      let minStr = '';
+      if (m <= 30) {
+        minStr = numWords[m];
+      } else {
+        const diff = 60 - m;
+        minStr = diff === 15 ? 'MENO UN QUARTO' : `MENO ${numWords[diff].replace('E ', '')}`;
+        const nextHour = ore[(h + 1) % 24];
+        const nextPrefix = ((h + 1) % 24 === 0 || (h + 1) % 24 === 1 || (h + 1) % 24 === 12 || (h + 1) % 24 === 13) ? 'È' : 'SONO';
+        return `${nextPrefix} <span class="word-highlight">${nextHour}</span> ${minStr}`;
+      }
+      return `${prefix} <span class="word-highlight">${hourStr}</span> ${minStr}`;
+    }
+
+    /* ================= MINI-DOCK SVEGLIA & TIMER ================= */
     function formatDuration(totalSeconds) {
       const s = Math.max(0, Math.floor(totalSeconds));
       const hrs = Math.floor(s / 3600);
       const mins = Math.floor((s % 3600) / 60);
       const secs = s % 60;
-      if (hrs > 0) {
-        return `${String(hrs).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
-      }
+      if (hrs > 0) return `${String(hrs).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
       return `${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
     }
 
@@ -767,9 +1054,7 @@
       const [ah, am] = prefs.alarmTime.split(':').map(Number);
       const target = new Date(now);
       target.setHours(ah, am, 0, 0);
-      if (target <= now) {
-        target.setDate(target.getDate() + 1);
-      }
+      if (target <= now) target.setDate(target.getDate() + 1);
       const diffSec = Math.floor((target - now) / 1000);
       let pct = 0;
       if (prefs.alarmSetTimestamp) {
@@ -781,7 +1066,6 @@
 
     function updateMiniStatusDock(now) {
       let html = '';
-
       if (prefs.alarmTime) {
         const info = getAlarmRemainingInfo(now);
         html += `
@@ -793,7 +1077,6 @@
           </div>
         `;
       }
-
       if (appMode === 'clock' && (timerRunning || timerRemainingSec !== timerTotalSec)) {
         const pct = timerTotalSec > 0 ? ((timerTotalSec - timerRemainingSec) / timerTotalSec) * 100 : 0;
         html += `
@@ -805,11 +1088,10 @@
           </div>
         `;
       }
-
       miniStatusDock.innerHTML = html;
     }
 
-    /* ================= AGGIORNAMENTO CIFRE A LARGHEZZA REGOLABILE ================= */
+    /* ================= AGGIORNAMENTO CIFRE, LANCETTE E ANELLI ================= */
     function setDigits(v1, v2, v3) {
       let changed = false;
       if (v1 !== last1) { triggerFlip(u1, v1); last1 = v1; changed = true; }
@@ -828,7 +1110,7 @@
 
     function applyDigitVisibility() {
       digitsContainer.classList.remove('only-seconds');
-      if (appMode === 'clock') {
+      if (appMode === 'clock' && prefs.style !== 'style-analog' && prefs.style !== 'style-rings') {
         if (prefs.displayFormat === 'hms') {
           u1.style.display = sep1.style.display = 'flex';
           u2.style.display = sep2.style.display = 'flex';
@@ -853,15 +1135,34 @@
     /* ================= LOOP PRINCIPALE ================= */
     setInterval(() => {
       const now = new Date();
-      const nowH = String(now.getHours()).padStart(2, '0');
-      const nowM = String(now.getMinutes()).padStart(2, '0');
-      const nowS = String(now.getSeconds()).padStart(2, '0');
+      const hNum = now.getHours();
+      const mNum = now.getMinutes();
+      const sNum = now.getSeconds();
+      const nowH = String(hNum).padStart(2, '0');
+      const nowM = String(mNum).padStart(2, '0');
+      const nowS = String(sNum).padStart(2, '0');
       const hhmm = `${nowH}:${nowM}`;
 
       if (prefs.alarmTime && hhmm === prefs.alarmTime && alarmTriggeredMinute !== hhmm) {
         alarmTriggeredMinute = hhmm;
         triggerAlert(`⏰ ${prefs.alarmLabel}`, `Sono le ${prefs.alarmTime}`);
       }
+
+      // Aggiornamento lancette Analogico
+      const secDeg = sNum * 6;
+      const minDeg = mNum * 6 + sNum * 0.1;
+      const hourDeg = (hNum % 12) * 30 + mNum * 0.5;
+      document.getElementById('hand-sec').style.transform = `rotate(${secDeg}deg)`;
+      document.getElementById('hand-min').style.transform = `rotate(${minDeg}deg)`;
+      document.getElementById('hand-hour').style.transform = `rotate(${hourDeg}deg)`;
+
+      // Aggiornamento Anelli Concentrici
+      document.getElementById('ring-s').style.strokeDashoffset = 842 - (842 * sNum) / 60;
+      document.getElementById('ring-m').style.strokeDashoffset = 678 - (678 * mNum) / 60;
+      document.getElementById('ring-h').style.strokeDashoffset = 515 - (515 * (hNum % 12)) / 12;
+
+      // Aggiornamento Word Clock
+      wordClockBox.innerHTML = timeToItalianWords(hNum, mNum);
 
       if (appMode === 'clock' || appMode === 'alarm') {
         setDigits(nowH, nowM, nowS);
@@ -1010,15 +1311,12 @@
     };
     window.clearAlarm = () => { prefs.alarmTime = null; prefs.alarmSetTimestamp = null; savePrefs(); renderSubbar(); };
 
-    /* ================= EVENTI CONTROLLI, FONT, SCENE & MODALITÀ NOTTE ================= */
-    document.querySelectorAll('.style-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        prefs.style = btn.dataset.style;
-        applyBodyClasses();
-        savePrefs();
-      });
+    /* ================= EVENTI CONTROLLI, 13 STILI, FONT & SCENE ================= */
+    document.getElementById('style-select').addEventListener('change', (e) => {
+      prefs.style = e.target.value;
+      applyBodyClasses();
+      applyDigitVisibility();
+      savePrefs();
     });
 
     document.getElementById('font-select').addEventListener('change', (e) => {
@@ -1061,7 +1359,6 @@
       setThemeColor(e.target.value, '#f4f4f5');
     });
 
-    // Preset Salvabili (S1 - S4)
     document.querySelectorAll('.preset-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
@@ -1098,7 +1395,6 @@
       setTimeout(() => e.target.textContent = orig, 900);
     });
 
-    // Modalità Notte
     function applyBodyClasses() {
       document.body.className = `${prefs.style} ${prefs.nightMode ? 'night-mode' : ''}`.trim();
     }
@@ -1111,7 +1407,6 @@
       savePrefs();
     });
 
-    // Audio
     const tickBtn = document.getElementById('tick-toggle-btn');
     tickBtn.addEventListener('click', () => {
       prefs.tickSound = !prefs.tickSound;
@@ -1140,7 +1435,6 @@
       playRingtoneOnce('custom');
     });
 
-    // Scala & Spaziatura tra le cifre
     document.getElementById('scale-up').addEventListener('click', () => {
       prefs.scale = Math.min(1.5, +(prefs.scale + 0.1).toFixed(1));
       document.documentElement.style.setProperty('--clock-scale', prefs.scale);
@@ -1169,7 +1463,6 @@
     }
     document.getElementById('fullscreen-btn').addEventListener('click', toggleFullscreen);
 
-    // Wake Lock
     let wakeLock = null;
     const wakeBtn = document.getElementById('wakelock-btn');
     wakeBtn.addEventListener('click', async () => {
@@ -1234,7 +1527,6 @@
           phase: Math.random() * Math.PI * 2
         });
       }
-
       const cols = Math.floor(width / 18);
       matrixCols = Array.from({ length: cols }, () => Math.random() * -50);
     }
@@ -1288,7 +1580,6 @@
           ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
           ctx.fillStyle = prefs.accent;
           ctx.fill();
-
           for (let j = idx + 1; j < particles.length; j++) {
             const p2 = particles[j];
             const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
@@ -1420,7 +1711,7 @@
     /* ================= RIPRISTINO PREFERENZE ALL'AVVIO ================= */
     function initApp() {
       applyBodyClasses();
-      document.querySelectorAll('.style-btn').forEach(b => b.classList.toggle('active', b.dataset.style === prefs.style));
+      document.getElementById('style-select').value = prefs.style;
       document.getElementById('font-select').value = prefs.font;
       document.documentElement.style.setProperty('--clock-font', prefs.font);
       document.getElementById('display-mode').value = prefs.displayFormat;
@@ -1433,10 +1724,13 @@
       document.documentElement.style.setProperty('--clock-scale', prefs.scale);
       document.documentElement.style.setProperty('--digit-width', `${prefs.digitWidth || 0.78}ch`);
       nightBtn.classList.toggle('active', prefs.nightMode);
+      weatherBtn.classList.toggle('active', prefs.weatherOn);
+      burnInBtn.classList.toggle('active', prefs.antiBurnIn);
       tickBtn.textContent = prefs.tickSound ? '🔊 Tick' : '🔇 Tick';
       tickBtn.classList.toggle('active', prefs.tickSound);
       if (prefs.ringtone !== 'custom') document.getElementById('sound-select').value = prefs.ringtone;
       applyDigitVisibility();
+      fetchWeather();
       resizeCanvas();
     }
 
