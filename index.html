@@ -17,6 +17,7 @@
       --accent-color: #38bdf8;
       --card-radius: 20px;
       --clock-scale: 1;
+      --digit-width: 0.78ch;
       --clock-font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
@@ -116,7 +117,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: clamp(12px, 2.5vw, 32px);
+      gap: clamp(10px, 2vw, 26px);
       font-family: var(--clock-font);
     }
 
@@ -128,13 +129,14 @@
       justify-content: center;
     }
 
-    /* OGNI SINGOLA CIFRA HA LARGHEZZA FISSA: ZERO TREMOLIO SU QUALSIASI FONT */
+    /* LARGHEZZA REGOLABILE PER OGNI SINGOLA CIFRA */
     .digit-char {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 1.08ch;
+      width: var(--digit-width);
       text-align: center;
+      transition: width 0.15s ease;
     }
 
     .separator {
@@ -144,7 +146,7 @@
       opacity: 0.85;
       animation: pulseSep 1s infinite alternate;
       text-shadow: 0 0 20px rgba(0, 0, 0, 0.6);
-      width: 0.45ch;
+      width: 0.42ch;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -191,12 +193,12 @@
       100% { transform: perspective(600px) rotateX(0deg) scale(1); filter: brightness(1); }
     }
 
-    /* --- STILE 2: DIGITALE MINIMAL / NEON (ANCHE QUESTO A LARGHEZZA FISSA) --- */
+    /* --- STILE 2: DIGITALE MINIMAL / NEON (SI ADATTA ALLA SPAZIATURA SCELTA) --- */
     .style-minimal .time-unit {
       background: transparent;
       border: none;
       box-shadow: none;
-      width: 2.25ch;
+      width: calc(var(--digit-width) * 2.08);
       font-size: clamp(4.8rem, 15.5vw, 14.5rem);
       font-weight: 800;
       letter-spacing: 0;
@@ -224,7 +226,7 @@
     }
 
     .style-minimal.only-seconds .time-unit {
-      width: 2.3ch;
+      width: calc(var(--digit-width) * 2.15);
       height: auto;
     }
 
@@ -583,10 +585,12 @@
       <button id="save-preset-btn" title="Salva configurazione attuale nello slot selezionato">💾</button>
     </div>
 
-    <!-- Scala, Notte, Wake Lock & Fullscreen -->
+    <!-- Scala, Spaziatura Cifre, Notte, Wake Lock & Fullscreen -->
     <div class="ctrl-group">
-      <button id="scale-down" title="Rimpicciolisci">A-</button>
-      <button id="scale-up" title="Ingrandisci">A+</button>
+      <button id="scale-down" title="Rimpicciolisci orologio">A-</button>
+      <button id="scale-up" title="Ingrandisci orologio">A+</button>
+      <button id="spacing-down" title="Avvicina le cifre tra loro">↔-</button>
+      <button id="spacing-up" title="Allarga lo spazio tra le cifre">↔+</button>
       <button id="night-mode-btn" title="Modalità Notte (abbassa luminosità)">🌙 Notte</button>
       <button id="wakelock-btn" title="Impedisci spegnimento schermo">☀️</button>
       <button id="fullscreen-btn" title="Schermo intero (Tasto F)">⛶</button>
@@ -620,6 +624,7 @@
       accent: '#38bdf8',
       text: '#f4f4f5',
       scale: 1,
+      digitWidth: 0.78,
       tickSound: false,
       ringtone: 'digital',
       nightMode: false,
@@ -635,10 +640,10 @@
 
     let activePresetSlot = 0;
     let savedPresets = JSON.parse(localStorage.getItem('deskclock_presets') || 'null') || [
-      { style: 'style-flip', font: "'Inter', sans-serif", bgMode: 'stars', accent: '#38bdf8', isRounded: true, displayFormat: 'hms' },
-      { style: 'style-minimal', font: "'Orbitron', sans-serif", bgMode: 'grid', accent: '#ef4444', isRounded: false, displayFormat: 'hms' },
-      { style: 'style-circle', font: "'Quicksand', sans-serif", bgMode: 'aurora', accent: '#22c55e', isRounded: true, displayFormat: 'hm' },
-      { style: 'style-flip', font: "'JetBrains Mono', monospace", bgMode: 'oled', accent: '#facc15', isRounded: false, displayFormat: 'hms' }
+      { style: 'style-flip', font: "'Inter', sans-serif", bgMode: 'stars', accent: '#38bdf8', isRounded: true, displayFormat: 'hms', digitWidth: 0.78 },
+      { style: 'style-minimal', font: "'Orbitron', sans-serif", bgMode: 'grid', accent: '#ef4444', isRounded: false, displayFormat: 'hms', digitWidth: 0.88 },
+      { style: 'style-circle', font: "'Quicksand', sans-serif", bgMode: 'aurora', accent: '#22c55e', isRounded: true, displayFormat: 'hm', digitWidth: 0.75 },
+      { style: 'style-flip', font: "'JetBrains Mono', monospace", bgMode: 'oled', accent: '#facc15', isRounded: false, displayFormat: 'hms', digitWidth: 0.78 }
     ];
 
     let appMode = 'clock';
@@ -804,7 +809,7 @@
       miniStatusDock.innerHTML = html;
     }
 
-    /* ================= AGGIORNAMENTO CIFRE A LARGHEZZA FISSA ================= */
+    /* ================= AGGIORNAMENTO CIFRE A LARGHEZZA REGOLABILE ================= */
     function setDigits(v1, v2, v3) {
       let changed = false;
       if (v1 !== last1) { triggerFlip(u1, v1); last1 = v1; changed = true; }
@@ -1070,6 +1075,7 @@
           prefs.accent = p.accent;
           prefs.isRounded = p.isRounded;
           prefs.displayFormat = p.displayFormat;
+          if (p.digitWidth) prefs.digitWidth = p.digitWidth;
           savePrefs();
           initApp();
         }
@@ -1083,7 +1089,8 @@
         bgMode: prefs.bgMode === 'custom' ? 'oled' : prefs.bgMode,
         accent: prefs.accent,
         isRounded: prefs.isRounded,
-        displayFormat: prefs.displayFormat
+        displayFormat: prefs.displayFormat,
+        digitWidth: prefs.digitWidth
       };
       localStorage.setItem('deskclock_presets', JSON.stringify(savedPresets));
       const orig = e.target.textContent;
@@ -1133,7 +1140,7 @@
       playRingtoneOnce('custom');
     });
 
-    // Scala & Fullscreen
+    // Scala & Spaziatura tra le cifre
     document.getElementById('scale-up').addEventListener('click', () => {
       prefs.scale = Math.min(1.5, +(prefs.scale + 0.1).toFixed(1));
       document.documentElement.style.setProperty('--clock-scale', prefs.scale);
@@ -1142,6 +1149,17 @@
     document.getElementById('scale-down').addEventListener('click', () => {
       prefs.scale = Math.max(0.6, +(prefs.scale - 0.1).toFixed(1));
       document.documentElement.style.setProperty('--clock-scale', prefs.scale);
+      savePrefs();
+    });
+
+    document.getElementById('spacing-up').addEventListener('click', () => {
+      prefs.digitWidth = Math.min(1.3, +(prefs.digitWidth + 0.05).toFixed(2));
+      document.documentElement.style.setProperty('--digit-width', `${prefs.digitWidth}ch`);
+      savePrefs();
+    });
+    document.getElementById('spacing-down').addEventListener('click', () => {
+      prefs.digitWidth = Math.max(0.5, +(prefs.digitWidth - 0.05).toFixed(2));
+      document.documentElement.style.setProperty('--digit-width', `${prefs.digitWidth}ch`);
       savePrefs();
     });
 
@@ -1413,6 +1431,7 @@
       document.documentElement.style.setProperty('--text-color', prefs.text);
       document.getElementById('custom-color-picker').value = prefs.accent;
       document.documentElement.style.setProperty('--clock-scale', prefs.scale);
+      document.documentElement.style.setProperty('--digit-width', `${prefs.digitWidth || 0.78}ch`);
       nightBtn.classList.toggle('active', prefs.nightMode);
       tickBtn.textContent = prefs.tickSound ? '🔊 Tick' : '🔇 Tick';
       tickBtn.classList.toggle('active', prefs.tickSound);
