@@ -85,10 +85,10 @@
     }
 
     #top-label {
-      font-size: clamp(0.9rem, 1.9vw, 1.4rem);
-      letter-spacing: 0.16em;
+      font-size: clamp(0.85rem, 1.8vw, 1.3rem);
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      opacity: 0.88;
+      opacity: 0.9;
       font-weight: 600;
       text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
       display: flex;
@@ -101,16 +101,39 @@
     #weather-pill {
       display: none;
       align-items: center;
-      gap: 6px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 4px 12px;
+      gap: 8px;
+      background: rgba(20, 20, 26, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 5px 14px;
       border-radius: 999px;
-      font-size: 0.82em;
-      letter-spacing: 0.06em;
+      font-size: 0.8em;
+      letter-spacing: 0.04em;
+      text-transform: none;
       cursor: pointer;
+      transition: border-color 0.2s ease;
     }
+    #weather-pill:hover { border-color: var(--accent-color); }
     #weather-pill.visible { display: inline-flex; }
+
+    /* POPUP RICERCA LOCALITÀ METEO */
+    #weather-modal {
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(18, 18, 22, 0.94);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      padding: 12px 16px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      z-index: 30;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.75);
+    }
+    #weather-modal.open { display: flex; }
 
     /* LAYOUT BASE CIFRE */
     .digits-row {
@@ -214,7 +237,7 @@
       box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6), 0 0 30px color-mix(in srgb, var(--accent-color) 28%, transparent);
     }
 
-    /* 4. NEON TUBE (INSEGNA LUMINOSA) */
+    /* 4. NEON TUBE */
     .style-neon .time-unit {
       width: calc(var(--digit-width) * 2.12);
       font-size: clamp(4.8rem, 15vw, 14rem);
@@ -228,7 +251,7 @@
         0 0 80px var(--accent-color);
     }
 
-    /* 5. LED DOT-MATRIX (TABELLONE STADIO) */
+    /* 5. LED DOT-MATRIX */
     .style-led .time-unit {
       background: #0c0d10;
       border: 2px solid rgba(255, 255, 255, 0.14);
@@ -244,7 +267,7 @@
       box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.9), 0 15px 40px rgba(0, 0, 0, 0.6);
     }
 
-    /* 6. 7-SEGMENTI RETRO (CASIO / LCD) */
+    /* 6. 7-SEGMENTI RETRO */
     .style-retro .time-unit {
       background: rgba(15, 22, 18, 0.85);
       border: 2px solid color-mix(in srgb, var(--accent-color) 40%, transparent);
@@ -259,7 +282,7 @@
       box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.85);
     }
 
-    /* 7. GLASSMORPHISM PILLOLA UNICA */
+    /* 7. GLASSMORPHISM PILLOLA */
     .style-glass .digits-row {
       background: rgba(255, 255, 255, 0.06);
       backdrop-filter: blur(22px);
@@ -276,7 +299,7 @@
       font-weight: 800;
     }
 
-    /* 8. OUTLINE / WIREFRAME (SOLO CONTORNO) */
+    /* 8. OUTLINE / WIREFRAME */
     .style-outline .time-unit {
       width: calc(var(--digit-width) * 2.12);
       font-size: clamp(4.8rem, 15.5vw, 14.5rem);
@@ -294,9 +317,7 @@
       color: #ffffff;
       text-shadow: -4px 0 #ff0055, 4px 0 var(--accent-color), 0 0 25px rgba(0, 0, 0, 0.9);
     }
-    .style-cyber .flip-animate {
-      animation: cyberGlitch 0.3s steps(2, end);
-    }
+    .style-cyber .flip-animate { animation: cyberGlitch 0.3s steps(2, end); }
     @keyframes cyberGlitch {
       0% { transform: translate(-4px, 2px) skewX(-8deg); }
       50% { transform: translate(4px, -2px) skewX(8deg); }
@@ -315,7 +336,7 @@
       box-shadow: 10px 10px 0 rgba(255, 255, 255, 0.18);
     }
 
-    /* 11. ANALOGICO CLASSICO + DIGITALE IBRIDO */
+    /* 11. ANALOGICO CLASSICO + DIGITALE */
     #analog-wrapper {
       display: none;
       position: relative;
@@ -344,9 +365,7 @@
     .style-analog .separator { font-size: clamp(1.1rem, 2.2vw, 1.6rem); width: 0.35ch; }
 
     .clock-hand {
-      position: absolute;
-      bottom: 50%;
-      left: 50%;
+      position: absolute; bottom: 50%; left: 50%;
       transform-origin: bottom center;
       border-radius: 999px;
     }
@@ -359,7 +378,7 @@
       box-shadow: 0 0 10px rgba(0, 0, 0, 0.8);
     }
 
-    /* 12. ANELLI CONCENTRICI (APPLE WATCH / RADAR) */
+    /* 12. ANELLI CONCENTRICI */
     #rings-wrapper {
       display: none;
       position: relative;
@@ -372,15 +391,12 @@
     #rings-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
     .ring-track { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 14; }
     .ring-prog { fill: none; stroke-linecap: round; stroke-width: 14; transition: stroke-dashoffset 0.25s ease; }
-    .style-rings #digits-container {
-      position: absolute;
-      gap: 4px;
-    }
+    .style-rings #digits-container { position: absolute; gap: 4px; }
     .style-rings .time-unit { font-size: clamp(2.1rem, 4.5vw, 3.6rem); width: auto; font-weight: 800; }
     .style-rings .digit-char { width: 0.72ch; }
     .style-rings .separator { font-size: clamp(2rem, 4.2vw, 3.4rem); width: 0.35ch; }
 
-    /* 13. WORD CLOCK (OROLOGIO A PAROLE IN ITALIANO) */
+    /* 13. WORD CLOCK */
     #word-clock-box {
       display: none;
       text-align: center;
@@ -531,7 +547,7 @@
       transition: all 0.2s ease;
     }
     input[type="number"] { width: 58px; text-align: center; cursor: text; }
-    input[type="text"] { width: 135px; cursor: text; }
+    input[type="text"] { width: 155px; cursor: text; }
     button:hover, select:hover { background: rgba(255, 255, 255, 0.17); }
     button.active { background: var(--accent-color); color: #09090b; border-color: var(--accent-color); }
     select option { background: #18181b; color: #fff; }
@@ -554,14 +570,22 @@
   <div id="bg-image-layer"></div>
   <canvas id="bg-canvas"></canvas>
 
+  <!-- POPUP SCELTA LOCALITÀ METEO -->
+  <div id="weather-modal">
+    <span style="font-size:0.85rem; opacity:0.8;">📍 Località:</span>
+    <input type="text" id="city-input" placeholder="Es. Manfredonia, Roma..." />
+    <button id="save-city-btn" class="active">Cerca Meteo</button>
+    <button id="close-city-btn">✕</button>
+  </div>
+
   <!-- AREA CENTRALE -->
   <main id="clock-stage">
     <div id="top-label">
       <span id="date-display">Venerdì 11 Dicembre</span>
-      <span id="weather-pill" title="Clicca per aggiornare il meteo">🌡️ --°C</span>
+      <span id="weather-pill" title="Clicca per cambiare località">📍 --</span>
     </div>
 
-    <!-- QUADRANTE ANALOGICO (Visibile solo in stile Analogico) -->
+    <!-- QUADRANTE ANALOGICO -->
     <div id="analog-wrapper">
       <div class="clock-hand" id="hand-hour"></div>
       <div class="clock-hand" id="hand-min"></div>
@@ -569,22 +593,19 @@
       <div id="analog-center-dot"></div>
     </div>
 
-    <!-- ANELLI CONCENTRICI (Visibili solo in stile Anelli) -->
+    <!-- ANELLI CONCENTRICI -->
     <div id="rings-wrapper">
       <svg id="rings-svg" viewBox="0 0 300 300">
-        <!-- Ore (Interno) -->
         <circle class="ring-track" cx="150" cy="150" r="82" />
         <circle class="ring-prog" id="ring-h" cx="150" cy="150" r="82" stroke="var(--accent-color)" stroke-dasharray="515" stroke-dashoffset="515" opacity="0.55" />
-        <!-- Minuti (Medio) -->
         <circle class="ring-track" cx="150" cy="150" r="108" />
         <circle class="ring-prog" id="ring-m" cx="150" cy="150" r="108" stroke="var(--accent-color)" stroke-dasharray="678" stroke-dashoffset="678" opacity="0.8" />
-        <!-- Secondi (Esterno) -->
         <circle class="ring-track" cx="150" cy="150" r="134" />
         <circle class="ring-prog" id="ring-s" cx="150" cy="150" r="134" stroke="var(--accent-color)" stroke-dasharray="842" stroke-dashoffset="842" />
       </svg>
     </div>
 
-    <!-- OROLOGIO A PAROLE (Visibile solo in stile Word Clock) -->
+    <!-- OROLOGIO A PAROLE -->
     <div id="word-clock-box">SONO LE VENTI E ZERO SEI</div>
 
     <!-- BLOCCHI CIFRE -->
@@ -662,7 +683,7 @@
       </select>
     </div>
 
-    <!-- Sfondi Dinamici -->
+    <!-- 17 Sfondi Dinamici -->
     <div class="ctrl-group">
       <select id="bg-mode" title="Sfondo animato">
         <option value="oled">Sfondo: Nero OLED</option>
@@ -670,6 +691,11 @@
         <option value="aurora">Sfondo: Aurora Fluida</option>
         <option value="constellation">Sfondo: Costellazioni</option>
         <option value="waves">Sfondo: Onde Sonore</option>
+        <option value="pulsar">Sfondo: Onde Radar / Pulsar</option>
+        <option value="dna">Sfondo: Doppia Elica DNA</option>
+        <option value="fireflies">Sfondo: Lucciole Notturne</option>
+        <option value="warp">Sfondo: Tunnel Iperspazio</option>
+        <option value="hex">Sfondo: Alveare Tech</option>
         <option value="matrix">Sfondo: Matrix Codice</option>
         <option value="embers">Sfondo: Braci Calde</option>
         <option value="snow">Sfondo: Neve Leggera</option>
@@ -723,13 +749,13 @@
       <button id="save-preset-btn" title="Salva configurazione attuale nello slot selezionato">💾</button>
     </div>
 
-    <!-- Scala, Spaziatura, Meteo, Anti-Burn-In, Notte, WakeLock & Fullscreen -->
+    <!-- Scala, Spaziatura, Meteo Oggi/Domani, Anti-Burn-In, Notte, WakeLock & Fullscreen -->
     <div class="ctrl-group">
       <button id="scale-down" title="Rimpicciolisci orologio">A-</button>
       <button id="scale-up" title="Ingrandisci orologio">A+</button>
       <button id="spacing-down" title="Avvicina le cifre tra loro">↔-</button>
       <button id="spacing-up" title="Allarga lo spazio tra le cifre">↔+</button>
-      <button id="weather-btn" title="Mostra/Nascondi Meteo Live">🌡️</button>
+      <button id="weather-btn" title="Meteo Oggi e Domani per località">🌡️ Meteo</button>
       <button id="burnin-btn" title="Protezione Anti-Burn-In (Pixel Shift)">🛡️</button>
       <button id="night-mode-btn" title="Modalità Notte (abbassa luminosità)">🌙</button>
       <button id="wakelock-btn" title="Impedisci spegnimento schermo">☀️</button>
@@ -746,6 +772,8 @@
     const sep2 = document.getElementById('sep-2');
     const dateEl = document.getElementById('date-display');
     const weatherPill = document.getElementById('weather-pill');
+    const weatherModal = document.getElementById('weather-modal');
+    const cityInput = document.getElementById('city-input');
     const digitsContainer = document.getElementById('digits-container');
     const wordClockBox = document.getElementById('word-clock-box');
     const miniStatusDock = document.getElementById('mini-status-dock');
@@ -770,7 +798,8 @@
       tickSound: false,
       ringtone: 'digital',
       nightMode: false,
-      weatherOn: false,
+      weatherOn: true,
+      weatherCity: 'Manfredonia',
       antiBurnIn: false,
       alarmTime: null,
       alarmLabel: 'Fine turno',
@@ -785,9 +814,9 @@
     let activePresetSlot = 0;
     let savedPresets = JSON.parse(localStorage.getItem('deskclock_presets') || 'null') || [
       { style: 'style-flip', font: "'Inter', sans-serif", bgMode: 'stars', accent: '#38bdf8', isRounded: true, displayFormat: 'hms', digitWidth: 0.78 },
-      { style: 'style-neon', font: "'Orbitron', sans-serif", bgMode: 'grid', accent: '#ef4444', isRounded: false, displayFormat: 'hms', digitWidth: 0.85 },
-      { style: 'style-rings', font: "'Quicksand', sans-serif", bgMode: 'aurora', accent: '#22c55e', isRounded: true, displayFormat: 'hms', digitWidth: 0.72 },
-      { style: 'style-words', font: "'Playfair Display', serif", bgMode: 'embers', accent: '#facc15', isRounded: false, displayFormat: 'hm', digitWidth: 0.78 }
+      { style: 'style-neon', font: "'Orbitron', sans-serif", bgMode: 'warp', accent: '#ef4444', isRounded: false, displayFormat: 'hms', digitWidth: 0.85 },
+      { style: 'style-rings', font: "'Quicksand', sans-serif", bgMode: 'dna', accent: '#22c55e', isRounded: true, displayFormat: 'hms', digitWidth: 0.72 },
+      { style: 'style-words', font: "'Playfair Display', serif", bgMode: 'fireflies', accent: '#facc15', isRounded: false, displayFormat: 'hm', digitWidth: 0.78 }
     ];
 
     let appMode = 'clock';
@@ -827,12 +856,10 @@
         if (type === 'white') {
           data[i] = white * 0.25;
         } else if (type === 'rain') {
-          // Rumore rosa filtrato morbido
           data[i] = (lastOut + 0.04 * white) / 1.04;
           lastOut = data[i];
           data[i] *= 1.8;
         } else if (type === 'fire') {
-          // Rumore marrone profondo + crepitii casuali
           data[i] = (lastOut + 0.02 * white) / 1.02;
           lastOut = data[i];
           const crackle = Math.random() > 0.9985 ? (Math.random() * 0.9 - 0.45) : 0;
@@ -941,42 +968,60 @@
       if (customAudioObj) { customAudioObj.pause(); customAudioObj.currentTime = 0; }
     }
 
-    /* ================= METEO LIVE (OPEN-METEO GRATUITO) ================= */
+    /* ================= METEO OGGI & DOMANI PER LOCALITÀ SCRITTA ================= */
     const weatherBtn = document.getElementById('weather-btn');
-    function fetchWeather() {
+
+    function weatherCodeToEmoji(code) {
+      if (code === 0) return '☀️';
+      if (code >= 1 && code <= 3) return '⛅';
+      if (code >= 45 && code <= 48) return '🌫️';
+      if (code >= 51 && code <= 67) return '🌧️';
+      if (code >= 71 && code <= 77) return '❄️';
+      if (code >= 80 && code <= 82) return '🌦️';
+      return '⛈️';
+    }
+
+    async function fetchWeatherByCity() {
       if (!prefs.weatherOn) {
         weatherPill.classList.remove('visible');
         return;
       }
       weatherPill.classList.add('visible');
-      weatherPill.textContent = '🌡️ Caricamento...';
+      const city = (prefs.weatherCity || 'Manfredonia').trim();
+      weatherPill.textContent = `📍 ${city}: caricamento...`;
 
-      const loadByCoords = async (lat, lon) => {
-        try {
-          const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}¤t_weather=true`);
-          const data = await res.json();
-          const cw = data.current_weather;
-          const temp = Math.round(cw.temperature);
-          const code = cw.weathercode;
-          let icon = '☀️', desc = 'Sereno';
-          if (code >= 1 && code <= 3) { icon = '⛅'; desc = 'Nuvoloso'; }
-          else if (code >= 45 && code <= 48) { icon = '🌫️'; desc = 'Nebbia'; }
-          else if (code >= 51 && code <= 67) { icon = '🌧️'; desc = 'Pioggia'; }
-          else if (code >= 71 && code <= 77) { icon = '❄️'; desc = 'Neve'; }
-          else if (code >= 80) { icon = '⛈️'; desc = 'Temporale'; }
-          weatherPill.textContent = `${icon} ${temp}°C • ${desc}`;
-        } catch (e) {
-          weatherPill.textContent = '🌡️ Meteo N/D';
+      try {
+        // 1. Geocoding nome località -> latitudine & longitudine
+        const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=it&format=json`);
+        const geoData = await geoRes.json();
+        if (!geoData.results || geoData.results.length === 0) {
+          weatherPill.textContent = `📍 "${city}" non trovata (clicca)`;
+          return;
         }
-      };
+        const place = geoData.results[0];
 
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          pos => loadByCoords(pos.coords.latitude, pos.coords.longitude),
-          () => loadByCoords(41.63, 15.91) // Fallback Puglia / Manfredonia
-        );
-      } else {
-        loadByCoords(41.63, 15.91);
+        // 2. Previsioni Oggi & Domani
+        const wxRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}¤t_weather=true&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2`);
+        const wxData = await wxRes.json();
+
+        const nowTemp = Math.round(wxData.current_weather.temperature);
+        const nowIcon = weatherCodeToEmoji(wxData.current_weather.weathercode);
+        const todayMin = Math.round(wxData.daily.temperature_2m_min[0]);
+        const todayMax = Math.round(wxData.daily.temperature_2m_max[0]);
+
+        const tomIcon = weatherCodeToEmoji(wxData.daily.weathercode[1]);
+        const tomMin = Math.round(wxData.daily.temperature_2m_min[1]);
+        const tomMax = Math.round(wxData.daily.temperature_2m_max[1]);
+
+        weatherPill.innerHTML = `
+          <span>📍 <strong>${place.name}</strong></span>
+          <span>•</span>
+          <span>Oggi: ${nowIcon} <strong>${nowTemp}°</strong> (${todayMin}°/${todayMax}°)</span>
+          <span>|</span>
+          <span>Domani: ${tomIcon} ${tomMin}°/${tomMax}°</span>
+        `;
+      } catch (e) {
+        weatherPill.textContent = `📍 ${city}: errore rete`;
       }
     }
 
@@ -984,9 +1029,45 @@
       prefs.weatherOn = !prefs.weatherOn;
       weatherBtn.classList.toggle('active', prefs.weatherOn);
       savePrefs();
-      fetchWeather();
+      if (prefs.weatherOn) {
+        fetchWeatherByCity();
+      } else {
+        weatherPill.classList.remove('visible');
+        weatherModal.classList.remove('open');
+      }
     });
-    weatherPill.addEventListener('click', fetchWeather);
+
+    // Cliccando sulla pillola meteo si apre il campo per scrivere la città
+    weatherPill.addEventListener('click', () => {
+      cityInput.value = prefs.weatherCity || '';
+      weatherModal.classList.add('open');
+      cityInput.focus();
+      cityInput.select();
+    });
+
+    document.getElementById('save-city-btn').addEventListener('click', () => {
+      const val = cityInput.value.trim();
+      if (val) {
+        prefs.weatherCity = val;
+        prefs.weatherOn = true;
+        weatherBtn.classList.add('active');
+        savePrefs();
+        fetchWeatherByCity();
+      }
+      weatherModal.classList.remove('open');
+    });
+
+    cityInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('save-city-btn').click();
+      if (e.key === 'Escape') weatherModal.classList.remove('open');
+    });
+
+    document.getElementById('close-city-btn').addEventListener('click', () => {
+      weatherModal.classList.remove('open');
+    });
+
+    // Aggiorna meteo automaticamente ogni 30 minuti
+    setInterval(() => { if (prefs.weatherOn) fetchWeatherByCity(); }, 1800000);
 
     /* ================= PROTEZIONE ANTI-BURN-IN (PIXEL SHIFT) ================= */
     const burnInBtn = document.getElementById('burnin-btn');
@@ -1148,7 +1229,6 @@
         triggerAlert(`⏰ ${prefs.alarmLabel}`, `Sono le ${prefs.alarmTime}`);
       }
 
-      // Aggiornamento lancette Analogico
       const secDeg = sNum * 6;
       const minDeg = mNum * 6 + sNum * 0.1;
       const hourDeg = (hNum % 12) * 30 + mNum * 0.5;
@@ -1156,12 +1236,10 @@
       document.getElementById('hand-min').style.transform = `rotate(${minDeg}deg)`;
       document.getElementById('hand-hour').style.transform = `rotate(${hourDeg}deg)`;
 
-      // Aggiornamento Anelli Concentrici
       document.getElementById('ring-s').style.strokeDashoffset = 842 - (842 * sNum) / 60;
       document.getElementById('ring-m').style.strokeDashoffset = 678 - (678 * mNum) / 60;
       document.getElementById('ring-h').style.strokeDashoffset = 515 - (515 * (hNum % 12)) / 12;
 
-      // Aggiornamento Word Clock
       wordClockBox.innerHTML = timeToItalianWords(hNum, mNum);
 
       if (appMode === 'clock' || appMode === 'alarm') {
@@ -1491,7 +1569,7 @@
       }
     });
 
-    /* ================= MOTORE SFONDI CANVAS (12 EFFETTI) ================= */
+    /* ================= MOTORE SFONDI CANVAS (17 EFFETTI) ================= */
     const canvas = document.getElementById('bg-canvas');
     const ctx = canvas.getContext('2d');
     const bgImageLayer = document.getElementById('bg-image-layer');
@@ -1512,11 +1590,14 @@
       if (prefs.bgMode === 'bokeh') count = 24;
       if (prefs.bgMode === 'embers') count = 85;
       if (prefs.bgMode === 'snow') count = 120;
+      if (prefs.bgMode === 'fireflies') count = 55;
+      if (prefs.bgMode === 'warp') count = 160;
 
       for (let i = 0; i < count; i++) {
         particles.push({
           x: Math.random() * width,
           y: Math.random() * height,
+          z: Math.random() * width,
           r: prefs.bgMode === 'bokeh' ? Math.random() * 45 + 18 : Math.random() * 2.4 + 0.7,
           speedY: prefs.bgMode === 'rain' ? Math.random() * 7 + 5
                 : prefs.bgMode === 'snow' ? Math.random() * 1.4 + 0.5
@@ -1571,6 +1652,96 @@
           ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
           ctx.fill();
         });
+      } else if (prefs.bgMode === 'pulsar') {
+        const cx = width / 2, cy = height / 2;
+        const maxR = Math.hypot(cx, cy);
+        for (let i = 0; i < 5; i++) {
+          const r = ((timeTick * 110 + i * (maxR / 5)) % maxR);
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.strokeStyle = prefs.accent;
+          ctx.globalAlpha = Math.max(0, (1 - r / maxR) * 0.35);
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      } else if (prefs.bgMode === 'dna') {
+        const nodes = 34;
+        const spacing = width / nodes;
+        for (let i = 0; i <= nodes; i++) {
+          const x = i * spacing;
+          const angle = i * 0.28 + timeTick * 1.8;
+          const y1 = height * 0.5 + Math.sin(angle) * 110;
+          const y2 = height * 0.5 + Math.sin(angle + Math.PI) * 110;
+
+          ctx.strokeStyle = prefs.accent;
+          ctx.globalAlpha = 0.16;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(x, y1);
+          ctx.lineTo(x, y2);
+          ctx.stroke();
+
+          ctx.fillStyle = prefs.accent;
+          ctx.globalAlpha = 0.55;
+          ctx.beginPath(); ctx.arc(x, y1, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(x, y2, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      } else if (prefs.bgMode === 'fireflies') {
+        particles.forEach(p => {
+          p.x += Math.cos(timeTick + p.phase) * 0.55;
+          p.y += Math.sin(timeTick * 0.8 + p.phase) * 0.45;
+          const glow = 0.15 + Math.max(0, Math.sin(timeTick * 2.5 + p.phase)) * 0.7;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * 1.4, 0, Math.PI * 2);
+          ctx.fillStyle = prefs.accent;
+          ctx.globalAlpha = glow;
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = prefs.accent;
+          ctx.fill();
+        });
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+      } else if (prefs.bgMode === 'warp') {
+        const cx = width / 2, cy = height / 2;
+        particles.forEach(p => {
+          p.z -= 4.5;
+          if (p.z <= 1) { p.z = width; p.x = Math.random() * width; p.y = Math.random() * height; }
+          const sx = (p.x - cx) * (width / p.z) + cx;
+          const sy = (p.y - cy) * (width / p.z) + cy;
+          const radius = Math.max(0.5, (1 - p.z / width) * 3.2);
+          ctx.beginPath();
+          ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.globalAlpha = (1 - p.z / width) * 0.85;
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+      } else if (prefs.bgMode === 'hex') {
+        const size = 42;
+        const hexH = size * Math.sqrt(3);
+        ctx.strokeStyle = prefs.accent;
+        ctx.lineWidth = 1;
+        for (let col = -1; col < width / (size * 1.5) + 2; col++) {
+          for (let row = -1; row < height / hexH + 2; row++) {
+            const cx = col * size * 1.5;
+            const cy = row * hexH + (col % 2 === 0 ? 0 : hexH / 2);
+            const pulse = Math.sin(timeTick * 1.6 + col * 0.4 + row * 0.4);
+            ctx.globalAlpha = Math.max(0.03, pulse * 0.14);
+            ctx.beginPath();
+            for (let s = 0; s < 6; s++) {
+              const ang = (Math.PI / 3) * s;
+              const px = cx + size * 0.92 * Math.cos(ang);
+              const py = cy + size * 0.92 * Math.sin(ang);
+              if (s === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.stroke();
+          }
+        }
+        ctx.globalAlpha = 1;
       } else if (prefs.bgMode === 'constellation') {
         particles.forEach((p, idx) => {
           p.x += p.speedX; p.y += p.speedY;
@@ -1730,7 +1901,7 @@
       tickBtn.classList.toggle('active', prefs.tickSound);
       if (prefs.ringtone !== 'custom') document.getElementById('sound-select').value = prefs.ringtone;
       applyDigitVisibility();
-      fetchWeather();
+      fetchWeatherByCity();
       resizeCanvas();
     }
 
