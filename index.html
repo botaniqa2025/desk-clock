@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeskClock Pro — Passo 1</title>
+  <style>
+    :root {
+      --bg-color: #09090b;
+      --card-bg: #18181b;
+      --card-border: rgba(255, 255, 255, 0.08);
+      --text-color: #f4f4f5;
+      --accent-color: #38bdf8;
+      --card-radius: 20px;
+      --clock-scale: 1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.4s ease;
+    }
+
+    /* Nasconde il cursore quando i controlli spariscono */
+    body.idle {
+      cursor: none;
+    }
+
+    /* CONTENITORE PRINCIPALE OROLOGIO */
+    #clock-stage {
+      transform: scale(var(--clock-scale));
+      transition: transform 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      z-index: 2;
+    }
+
+    #date-display {
+      font-size: clamp(1rem, 2vw, 1.6rem);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      opacity: 0.65;
+      font-weight: 500;
+    }
+
+    .digits-row {
+      display: flex;
+      align-items: center;
+      gap: clamp(12px, 2.5vw, 32px);
+    }
+
+    .separator {
+      font-size: clamp(3rem, 8vw, 7rem);
+      font-weight: 700;
+      color: var(--accent-color);
+      opacity: 0.85;
+      animation: pulseSep 1s infinite alternate;
+    }
+
+    @keyframes pulseSep {
+      from { opacity: 0.35; }
+      to { opacity: 1; }
+    }
+
+    /* --- STILE 1: FLIP CARD --- */
+    .style-flip .time-unit {
+      position: relative;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--card-radius);
+      width: clamp(110px, 22vw, 260px);
+      height: clamp(130px, 26vw, 300px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(4.5rem, 13vw, 12rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    /* Linea centrale tipica del Flip Clock */
+    .style-flip .time-unit::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 2px;
+      background: rgba(0, 0, 0, 0.55);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* Animazione scatto cambio numero */
+    .flip-animate {
+      animation: cardFlip 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes cardFlip {
+      0% { transform: perspective(600px) rotateX(-25deg) scale(0.96); filter: brightness(1.35); }
+      100% { transform: perspective(600px) rotateX(0deg) scale(1); filter: brightness(1); }
+    }
+
+    /* --- STILE 2: DIGITALE MINIMAL / NEON --- */
+    .style-minimal .time-unit {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      font-size: clamp(5rem, 16vw, 15rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      text-shadow: 0 0 35px color-mix(in srgb, var(--accent-color) 40%, transparent);
+    }
+
+    /* --- STILE 3: CERCHI / RING --- */
+    .style-circle .time-unit {
+      background: var(--card-bg);
+      border: 4px solid var(--accent-color);
+      border-radius: 50%;
+      width: clamp(120px, 21vw, 250px);
+      height: clamp(120px, 21vw, 250px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(3.5rem, 9vw, 8.5rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 0 30px color-mix(in srgb, var(--accent-color) 25%, transparent);
+    }
+
+    /* Modalità SOLO SECONDI gigante */
+    .only-seconds .time-unit {
+      width: clamp(220px, 42vw, 460px);
+      height: clamp(220px, 42vw, 460px);
+      font-size: clamp(8rem, 24vw, 22rem);
+    }
+
+    /* --- BARRA CONTROLLI FLOTTANTE (AUTO-HIDE) --- */
+    #controls-bar {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 20, 24, 0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 10;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    body.idle #controls-bar {
+      opacity: 0;
+      transform: translate(-50%, 25px);
+      pointer-events: none;
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-right: 10px;
+      border-right: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .ctrl-group:last-child {
+      border-right: none;
+      padding-right: 0;
+    }
+
+    button, select {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    button:hover, select:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    button.active {
+      background: var(--accent-color);
+      color: #09090b;
+      border-color: var(--accent-color);
+    }
+
+    .color-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      padding: 0;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .color-dot.active {
+      transform: scale(1.2);
+      border-color: #fff;
+    }
+  </style>
+</head>
+<body class="style-flip">
+
+  <!-- AREA OROLOGIO -->
+  <main id="clock-stage">
+    <div id="date-display">Venerdì 11 Dicembre</div>
+    <div class="digits-row" id="digits-container">
+      <div class="time-unit" id="hours">00</div>
+      <div class="separator" id="sep-1">:</div>
+      <div class="time-unit" id="minutes">00</div>
+      <div class="separator" id="sep-2">:</div>
+      <div class="time-unit" id="seconds">00</div>
+    </div>
+  </main>
+
+  <!-- BARRA CONTROLLI -->
+  <div id="controls-bar">
+    <!-- Stile -->
+    <div class="ctrl-group">
+      <button class="style-btn active" data-style="style-flip">Flip</button>
+      <button class="style-btn" data-style="style-minimal">Minimal</button>
+      <button class="style-btn" data-style="style-circle">Cerchio</button>
+    </div>
+
+    <!-- Modalità Visualizzazione -->
+    <div class="ctrl-group">
+      <select id="display-mode" title="Cosa mostrare">
+        <option value="hms">Ore : Min : Sec</option>
+        <option value="hm">Solo Ore : Min</option>
+        <option value="s">Solo Secondi</option>
+      </select>
+    </div>
+
+    <!-- Forma Card (per Flip) -->
+    <div class="ctrl-group">
+      <button id="toggle-shape" title="Angoli quadrati o tondi">Angoli: Tondi</button>
+    </div>
+
+    <!-- Colori Rapidi -->
+    <div class="ctrl-group">
+      <button class="color-dot active" style="background:#38bdf8" data-accent="#38bdf8" data-text="#f4f4f5" title="Celeste"></button>
+      <button class="color-dot" style="background:#ef4444" data-accent="#ef4444" data-text="#fee2e2" title="Rosso"></button>
+      <button class="color-dot" style="background:#facc15" data-accent="#facc15" data-text="#fef9c3" title="Giallo"></button>
+      <button class="color-dot" style="background:#22c55e" data-accent="#22c55e" data-text="#dcfce7" title="Verde"></button>
+      <button class="color-dot" style="background:#ffffff" data-accent="#ffffff" data-text="#ffffff" title="Bianco Pure"></button>
+    </div>
+
+    <!-- Dimensione & Fullscreen -->
+    <div class="ctrl-group">
+      <button id="scale-down" title="Rimpicciolisci">A-</button>
+      <button id="scale-up" title="Ingrandisci">A+</button>
+      <button id="fullscreen-btn" title="Schermo Intero">⛶ Fullscreen</button>
+    </div>
+  </div>
+
+  <script>
+    const hoursEl = document.getElementById('hours');
+    const minutesEl = document.getElementById('minutes');
+    const secondsEl = document.getElementById('seconds');
+    const sep1El = document.getElementById('sep-1');
+    const sep2El = document.getElementById('sep-2');
+    const dateEl = document.getElementById('date-display');
+    const digitsContainer = document.getElementById('digits-container');
+
+    let lastH = '', lastM = '', lastS = '';
+
+    // 1. AGGIORNAMENTO OROLOGIO E ANIMAZIONE SCATTO
+    function triggerFlip(el, newValue) {
+      el.textContent = newValue;
+      el.classList.remove('flip-animate');
+      void el.offsetWidth; // Forza il reset dell'animazione CSS
+      el.classList.add('flip-animate');
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2, '0');
+      const m = String(now.getMinutes()).padStart(2, '0');
+      const s = String(now.getSeconds()).padStart(2, '0');
+
+      if (h !== lastH) { triggerFlip(hoursEl, h); lastH = h; }
+      if (m !== lastM) { triggerFlip(minutesEl, m); lastM = m; }
+      if (s !== lastS) { triggerFlip(secondsEl, s); lastS = s; }
+
+      // Data in italiano
+      const opzioniData = { weekday: 'long', day: 'numeric', month: 'long' };
+      dateEl.textContent = now.toLocaleDateString('it-IT', opzioniData);
+    }
+
+    setInterval(updateClock, 200);
+    updateClock();
+
+    // 2. CAMBIO STILE (Flip / Minimal / Cerchio)
+    document.querySelectorAll('.style-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.body.className = btn.dataset.style;
+      });
+    });
+
+    // 3. MODALITÀ DISPLAY (Ore:Min:Sec / Solo Ore:Min / Solo Secondi)
+    document.getElementById('display-mode').addEventListener('change', (e) => {
+      const mode = e.target.value;
+      digitsContainer.classList.remove('only-seconds');
+
+      if (mode === 'hms') {
+        hoursEl.style.display = sep1El.style.display = 'flex';
+        minutesEl.style.display = sep2El.style.display = 'flex';
+        secondsEl.style.display = 'flex';
+      } else if (mode === 'hm') {
+        hoursEl.style.display = sep1El.style.display = 'flex';
+        minutesEl.style.display = 'flex';
+        sep2El.style.display = secondsEl.style.display = 'none';
+      } else if (mode === 's') {
+        hoursEl.style.display = sep1El.style.display = 'none';
+        minutesEl.style.display = sep2El.style.display = 'none';
+        secondsEl.style.display = 'flex';
+        digitsContainer.classList.add('only-seconds');
+      }
+    });
+
+    // 4. FORMA ANGOLI (Tondi / Quadrati)
+    let isRounded = true;
+    document.getElementById('toggle-shape').addEventListener('click', (e) => {
+      isRounded = !isRounded;
+      document.documentElement.style.setProperty('--card-radius', isRounded ? '20px' : '2px');
+      e.target.textContent = isRounded ? 'Angoli: Tondi' : 'Angoli: Quadrati';
+    });
+
+    // 5. COLORI TEMA
+    document.querySelectorAll('.color-dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+        dot.classList.add('active');
+        document.documentElement.style.setProperty('--accent-color', dot.dataset.accent);
+        document.documentElement.style.setProperty('--text-color', dot.dataset.text);
+      });
+    });
+
+    // 6. SCALA GRANDEZZA (A- / A+)
+    let currentScale = 1;
+    document.getElementById('scale-up').addEventListener('click', () => {
+      currentScale = Math.min(1.5, +(currentScale + 0.1).toFixed(1));
+      document.documentElement.style.setProperty('--clock-scale', currentScale);
+    });
+    document.getElementById('scale-down').addEventListener('click', () => {
+      currentScale = Math.max(0.6, +(currentScale - 0.1).toFixed(1));
+      document.documentElement.style.setProperty('--clock-scale', currentScale);
+    });
+
+    // 7. SCHERMO INTERO
+    document.getElementById('fullscreen-btn').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen();
+      }
+    });
+
+    // 8. AUTO-HIDE CONTROLLI DOPO 3 SECONDI DI INATTIVITÀ
+    let idleTimer;
+    function resetIdleTimer() {
+      document.body.classList.remove('idle');
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        document.body.classList.add('idle');
+      }, 3000);
+    }
+
+    ['mousemove', 'mousedown', 'touchstart', 'keydown'].forEach(evt => {
+      window.addEventListener(evt, resetIdleTimer);
+    });
+    resetIdleTimer();
+  </script>
+</body>
+</html>
