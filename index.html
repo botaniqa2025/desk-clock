@@ -115,12 +115,26 @@
     .digits-row {
       display: flex;
       align-items: center;
+      justify-content: center;
       gap: clamp(12px, 2.5vw, 32px);
       font-family: var(--clock-font);
     }
 
     .time-unit {
       font-family: var(--clock-font);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* OGNI SINGOLA CIFRA HA LARGHEZZA FISSA: ZERO TREMOLIO SU QUALSIASI FONT */
+    .digit-char {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.08ch;
+      text-align: center;
     }
 
     .separator {
@@ -130,6 +144,10 @@
       opacity: 0.85;
       animation: pulseSep 1s infinite alternate;
       text-shadow: 0 0 20px rgba(0, 0, 0, 0.6);
+      width: 0.45ch;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     @keyframes pulseSep {
@@ -147,12 +165,8 @@
       border-radius: var(--card-radius);
       width: clamp(110px, 22vw, 260px);
       height: clamp(130px, 26vw, 300px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
       font-size: clamp(4.2rem, 12.5vw, 11.5rem);
       font-weight: 800;
-      font-variant-numeric: tabular-nums;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
       overflow: hidden;
     }
@@ -177,15 +191,15 @@
       100% { transform: perspective(600px) rotateX(0deg) scale(1); filter: brightness(1); }
     }
 
-    /* --- STILE 2: DIGITALE MINIMAL / NEON --- */
+    /* --- STILE 2: DIGITALE MINIMAL / NEON (ANCHE QUESTO A LARGHEZZA FISSA) --- */
     .style-minimal .time-unit {
       background: transparent;
       border: none;
       box-shadow: none;
+      width: 2.25ch;
       font-size: clamp(4.8rem, 15.5vw, 14.5rem);
       font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: -0.02em;
+      letter-spacing: 0;
       text-shadow: 0 4px 30px rgba(0, 0, 0, 0.8), 0 0 40px color-mix(in srgb, var(--accent-color) 45%, transparent);
     }
 
@@ -198,12 +212,8 @@
       border-radius: 50%;
       width: clamp(120px, 21vw, 250px);
       height: clamp(120px, 21vw, 250px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
       font-size: clamp(3.3rem, 8.8vw, 8.2rem);
       font-weight: 700;
-      font-variant-numeric: tabular-nums;
       box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6), 0 0 30px color-mix(in srgb, var(--accent-color) 25%, transparent);
     }
 
@@ -211,6 +221,11 @@
       width: clamp(220px, 42vw, 460px);
       height: clamp(220px, 42vw, 460px);
       font-size: clamp(7.5rem, 23vw, 21rem);
+    }
+
+    .style-minimal.only-seconds .time-unit {
+      width: 2.3ch;
+      height: auto;
     }
 
     /* MINI-WIDGET LIVE SOTTO L'OROLOGIO (SVEGLIA & TIMER COUNTDOWN) */
@@ -231,9 +246,10 @@
       -webkit-backdrop-filter: blur(14px);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 999px;
-      padding: 8px 18px;
+      padding: 8px 20px;
       display: flex;
       align-items: center;
+      justify-content: center;
       gap: 10px;
       font-size: clamp(0.85rem, 1.4vw, 1.05rem);
       font-weight: 600;
@@ -251,6 +267,9 @@
     .mini-pill .pill-accent {
       color: var(--accent-color);
       font-weight: 800;
+      display: inline-block;
+      min-width: 11ch;
+      text-align: center;
     }
 
     .mini-pill-bar {
@@ -448,11 +467,11 @@
     </div>
 
     <div class="digits-row" id="digits-container">
-      <div class="time-unit" id="unit-1">00</div>
+      <div class="time-unit" id="unit-1"><span class="digit-char">0</span><span class="digit-char">0</span></div>
       <div class="separator" id="sep-1">:</div>
-      <div class="time-unit" id="unit-2">00</div>
+      <div class="time-unit" id="unit-2"><span class="digit-char">0</span><span class="digit-char">0</span></div>
       <div class="separator" id="sep-2">:</div>
-      <div class="time-unit" id="unit-3">00</div>
+      <div class="time-unit" id="unit-3"><span class="digit-char">0</span><span class="digit-char">0</span></div>
     </div>
 
     <!-- MINI-WIDGET LIVE SOTTO L'OROLOGIO (SVEGLIA & TIMER COUNTDOWN) -->
@@ -614,7 +633,6 @@
       localStorage.setItem('deskclock_prefs', JSON.stringify(prefs));
     }
 
-    // Preset salvabili (4 slot)
     let activePresetSlot = 0;
     let savedPresets = JSON.parse(localStorage.getItem('deskclock_presets') || 'null') || [
       { style: 'style-flip', font: "'Inter', sans-serif", bgMode: 'stars', accent: '#38bdf8', isRounded: true, displayFormat: 'hms' },
@@ -626,7 +644,6 @@
     let appMode = 'clock';
     let last1 = '', last2 = '', last3 = '';
 
-    // Timer & Cronometro
     let timerTotalSec = 300;
     let timerRemainingSec = 300;
     let timerRunning = false;
@@ -746,7 +763,7 @@
       const target = new Date(now);
       target.setHours(ah, am, 0, 0);
       if (target <= now) {
-        target.setDate(target.getDate() + 1); // Domani se l'orario di oggi è già passato
+        target.setDate(target.getDate() + 1);
       }
       const diffSec = Math.floor((target - now) / 1000);
       let pct = 0;
@@ -760,7 +777,6 @@
     function updateMiniStatusDock(now) {
       let html = '';
 
-      // 1. Pillola Sveglia con tempo rimanente live
       if (prefs.alarmTime) {
         const info = getAlarmRemainingInfo(now);
         html += `
@@ -773,7 +789,6 @@
         `;
       }
 
-      // 2. Pillola Timer quando sei nella schermata Orologio e il Timer è attivo o impostato diverso dal default
       if (appMode === 'clock' && (timerRunning || timerRemainingSec !== timerTotalSec)) {
         const pct = timerTotalSec > 0 ? ((timerTotalSec - timerRemainingSec) / timerTotalSec) * 100 : 0;
         html += `
@@ -789,7 +804,7 @@
       miniStatusDock.innerHTML = html;
     }
 
-    /* ================= AGGIORNAMENTO CIFRE ================= */
+    /* ================= AGGIORNAMENTO CIFRE A LARGHEZZA FISSA ================= */
     function setDigits(v1, v2, v3) {
       let changed = false;
       if (v1 !== last1) { triggerFlip(u1, v1); last1 = v1; changed = true; }
@@ -799,7 +814,8 @@
     }
 
     function triggerFlip(el, newValue) {
-      el.textContent = newValue;
+      const chars = String(newValue).split('');
+      el.innerHTML = chars.map(c => `<span class="digit-char">${c}</span>`).join('');
       el.classList.remove('flip-animate');
       void el.offsetWidth;
       el.classList.add('flip-animate');
