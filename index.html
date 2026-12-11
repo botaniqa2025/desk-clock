@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DeskClock Pro — Passo 2</title>
+  <title>DeskClock Pro — Passo 3</title>
   <style>
     :root {
       --bg-color: #09090b;
@@ -39,6 +39,19 @@
       cursor: none;
     }
 
+    /* BARRA AVANZAMENTO TIMER IN ALTO */
+    #timer-progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 4px;
+      width: 0%;
+      background: var(--accent-color);
+      box-shadow: 0 0 15px var(--accent-color);
+      z-index: 20;
+      transition: width 0.2s linear;
+    }
+
     /* LIVELLO SFONDO CANVAS & IMMAGINE CUSTOM */
     #bg-canvas, #bg-image-layer {
       position: fixed;
@@ -55,14 +68,14 @@
       opacity: 0;
       transition: opacity 0.5s ease;
       filter: blur(4px) brightness(0.45);
-      transform: scale(1.03); /* Evita bordi bianchi dovuti al blur */
+      transform: scale(1.03);
     }
 
     #bg-image-layer.visible {
       opacity: 1;
     }
 
-    /* CONTENITORE PRINCIPALE OROLOGIO */
+    /* CONTENITORE PRINCIPALE */
     #clock-stage {
       transform: scale(var(--clock-scale));
       transition: transform 0.25s ease;
@@ -70,17 +83,30 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 24px;
+      gap: 22px;
       z-index: 2;
     }
 
-    #date-display {
-      font-size: clamp(1rem, 2vw, 1.6rem);
+    #top-label {
+      font-size: clamp(0.95rem, 2vw, 1.5rem);
       letter-spacing: 0.18em;
       text-transform: uppercase;
-      opacity: 0.75;
-      font-weight: 500;
+      opacity: 0.8;
+      font-weight: 600;
       text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .alarm-badge {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--accent-color);
+      color: var(--accent-color);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
     }
 
     .digits-row {
@@ -103,7 +129,7 @@
       to { opacity: 1; }
     }
 
-    /* --- STILE 1: FLIP CARD (Effetto Vetro Traslucido) --- */
+    /* --- STILE 1: FLIP CARD --- */
     .style-flip .time-unit {
       position: relative;
       background: var(--card-bg);
@@ -173,20 +199,82 @@
       box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6), 0 0 30px color-mix(in srgb, var(--accent-color) 25%, transparent);
     }
 
-    /* Modalità SOLO SECONDI gigante */
     .only-seconds .time-unit {
       width: clamp(220px, 42vw, 460px);
       height: clamp(220px, 42vw, 460px);
       font-size: clamp(8rem, 24vw, 22rem);
     }
 
+    /* SUB-CONTROLLI RAPIDI PER TIMER / CRONOMETRO / SVEGLIA */
+    #tool-subbar {
+      display: none;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(18, 18, 22, 0.78);
+      backdrop-filter: blur(12px);
+      padding: 10px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: opacity 0.4s ease;
+    }
+
+    #tool-subbar.visible {
+      display: flex;
+    }
+
+    body.idle #tool-subbar {
+      opacity: 0.15;
+    }
+
+    #laps-list {
+      display: flex;
+      gap: 10px;
+      font-size: 0.85rem;
+      opacity: 0.8;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* OVERLAY ALLARME / FINE TIMER */
+    #alert-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(12px);
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      text-align: center;
+      padding: 20px;
+    }
+
+    #alert-overlay.active {
+      display: flex;
+      animation: alertPulse 1s infinite alternate;
+    }
+
+    @keyframes alertPulse {
+      from { box-shadow: inset 0 0 40px color-mix(in srgb, var(--accent-color) 30%, transparent); }
+      to { box-shadow: inset 0 0 110px color-mix(in srgb, var(--accent-color) 70%, transparent); }
+    }
+
+    #alert-title {
+      font-size: clamp(2rem, 5vw, 4rem);
+      font-weight: 800;
+      color: var(--accent-color);
+    }
+
     /* --- BARRA CONTROLLI FLOTTANTE (AUTO-HIDE) --- */
     #controls-bar {
       position: fixed;
-      bottom: 22px;
+      bottom: 20px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(18, 18, 22, 0.86);
+      background: rgba(18, 18, 22, 0.88);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       border: 1px solid rgba(255, 255, 255, 0.14);
@@ -197,7 +285,7 @@
       align-items: center;
       justify-content: center;
       gap: 10px;
-      max-width: 95vw;
+      max-width: 96vw;
       z-index: 10;
       box-shadow: 0 15px 40px rgba(0, 0, 0, 0.65);
       transition: opacity 0.4s ease, transform 0.4s ease;
@@ -222,16 +310,27 @@
       padding-right: 0;
     }
 
-    button, select {
+    button, select, input[type="number"], input[type="time"], input[type="text"] {
       background: rgba(255, 255, 255, 0.08);
       color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       padding: 7px 11px;
       border-radius: 10px;
       font-size: 0.8rem;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.2s ease;
+    }
+
+    input[type="number"] {
+      width: 64px;
+      text-align: center;
+      cursor: text;
+    }
+
+    input[type="text"] {
+      width: 140px;
+      cursor: text;
     }
 
     button:hover, select:hover {
@@ -269,33 +368,62 @@
 </head>
 <body class="style-flip">
 
+  <!-- BARRA AVANZAMENTO TIMER -->
+  <div id="timer-progress-bar"></div>
+
   <!-- SFONDI -->
   <div id="bg-image-layer"></div>
   <canvas id="bg-canvas"></canvas>
 
-  <!-- AREA OROLOGIO -->
+  <!-- AREA CENTRALE -->
   <main id="clock-stage">
-    <div id="date-display">Venerdì 11 Dicembre</div>
-    <div class="digits-row" id="digits-container">
-      <div class="time-unit" id="hours">00</div>
-      <div class="separator" id="sep-1">:</div>
-      <div class="time-unit" id="minutes">00</div>
-      <div class="separator" id="sep-2">:</div>
-      <div class="time-unit" id="seconds">00</div>
+    <div id="top-label">
+      <span id="date-display">Venerdì 11 Dicembre</span>
+      <span id="active-alarm-pill" class="alarm-badge" style="display:none;">⏰ 00:00</span>
     </div>
+
+    <div class="digits-row" id="digits-container">
+      <div class="time-unit" id="unit-1">00</div>
+      <div class="separator" id="sep-1">:</div>
+      <div class="time-unit" id="unit-2">00</div>
+      <div class="separator" id="sep-2">:</div>
+      <div class="time-unit" id="unit-3">00</div>
+    </div>
+
+    <!-- SOTTO-BARRA STRUMENTI (Timer / Cronometro / Sveglia) -->
+    <div id="tool-subbar"></div>
+    <div id="laps-list"></div>
   </main>
 
-  <!-- BARRA CONTROLLI -->
+  <!-- OVERLAY SVEGLIA / FINE TIMER -->
+  <div id="alert-overlay">
+    <div id="alert-title">⏰ TEMPO SCADUTO!</div>
+    <div id="alert-subtitle" style="opacity:0.8; font-size:1.2rem;">Sveglia / Timer</div>
+    <div style="display:flex; gap:12px; margin-top:10px;">
+      <button id="alert-stop-btn" class="active" style="padding:12px 26px; font-size:1rem;">Ferma</button>
+      <button id="alert-snooze-btn" style="padding:12px 22px; font-size:1rem;">+5 Minuti</button>
+    </div>
+  </div>
+
+  <!-- BARRA CONTROLLI PRINCIPALE -->
   <div id="controls-bar">
-    <!-- Stile -->
+    <!-- Modalità App -->
+    <div class="ctrl-group">
+      <button class="app-mode-btn active" data-app="clock">Orologio</button>
+      <button class="app-mode-btn" data-app="timer">Timer</button>
+      <button class="app-mode-btn" data-app="stopwatch">Cronometro</button>
+      <button class="app-mode-btn" data-app="alarm">Sveglia</button>
+    </div>
+
+    <!-- Stile Grafico -->
     <div class="ctrl-group">
       <button class="style-btn active" data-style="style-flip">Flip</button>
       <button class="style-btn" data-style="style-minimal">Minimal</button>
       <button class="style-btn" data-style="style-circle">Cerchio</button>
     </div>
 
-    <!-- Modalità Visualizzazione -->
-    <div class="ctrl-group">
+    <!-- Formato Orologio -->
+    <div class="ctrl-group" id="clock-format-group">
       <select id="display-mode" title="Cosa mostrare">
         <option value="hms">Ore : Min : Sec</option>
         <option value="hm">Solo Ore : Min</option>
@@ -306,50 +434,78 @@
     <!-- Sfondi Dinamici -->
     <div class="ctrl-group">
       <select id="bg-mode" title="Sfondo animato">
-        <option value="oled">Sfondo: Nero OLED</option>
-        <option value="stars" selected>Sfondo: Stelle</option>
-        <option value="aurora">Sfondo: Aurora Fluida</option>
-        <option value="rain">Sfondo: Pioggia Relax</option>
-        <option value="grid">Sfondo: Griglia Retro</option>
+        <option value="oled">Nero OLED</option>
+        <option value="stars" selected>Stelle</option>
+        <option value="aurora">Aurora</option>
+        <option value="rain">Pioggia</option>
+        <option value="grid">Griglia Retro</option>
       </select>
-      <button id="upload-bg-btn" title="Carica una tua foto come sfondo">🖼️ Foto</button>
+      <button id="upload-bg-btn" title="Carica foto sfondo">🖼️</button>
       <input type="file" id="custom-bg-input" accept="image/*" />
     </div>
 
-    <!-- Forma Card -->
+    <!-- Forma & Colori -->
     <div class="ctrl-group">
-      <button id="toggle-shape" title="Angoli quadrati o tondi">Angoli: Tondi</button>
+      <button id="toggle-shape" title="Angoli quadrati o tondi">Tondi</button>
+      <button class="color-dot active" style="background:#38bdf8" data-accent="#38bdf8" data-text="#f4f4f5"></button>
+      <button class="color-dot" style="background:#ef4444" data-accent="#ef4444" data-text="#fee2e2"></button>
+      <button class="color-dot" style="background:#facc15" data-accent="#facc15" data-text="#fef9c3"></button>
+      <button class="color-dot" style="background:#22c55e" data-accent="#22c55e" data-text="#dcfce7"></button>
+      <button class="color-dot" style="background:#ffffff" data-accent="#ffffff" data-text="#ffffff"></button>
     </div>
 
-    <!-- Colori Rapidi -->
+    <!-- Scala & Fullscreen -->
     <div class="ctrl-group">
-      <button class="color-dot active" style="background:#38bdf8" data-accent="#38bdf8" data-text="#f4f4f5" title="Celeste"></button>
-      <button class="color-dot" style="background:#ef4444" data-accent="#ef4444" data-text="#fee2e2" title="Rosso"></button>
-      <button class="color-dot" style="background:#facc15" data-accent="#facc15" data-text="#fef9c3" title="Giallo"></button>
-      <button class="color-dot" style="background:#22c55e" data-accent="#22c55e" data-text="#dcfce7" title="Verde"></button>
-      <button class="color-dot" style="background:#ffffff" data-accent="#ffffff" data-text="#ffffff" title="Bianco Pure"></button>
-    </div>
-
-    <!-- Dimensione & Fullscreen -->
-    <div class="ctrl-group">
-      <button id="scale-down" title="Rimpicciolisci">A-</button>
-      <button id="scale-up" title="Ingrandisci">A+</button>
-      <button id="fullscreen-btn" title="Schermo Intero">⛶</button>
+      <button id="scale-down">A-</button>
+      <button id="scale-up">A+</button>
+      <button id="fullscreen-btn">⛶</button>
     </div>
   </div>
 
   <script>
-    /* ================= OROLOGIO ================= */
-    const hoursEl = document.getElementById('hours');
-    const minutesEl = document.getElementById('minutes');
-    const secondsEl = document.getElementById('seconds');
-    const sep1El = document.getElementById('sep-1');
-    const sep2El = document.getElementById('sep-2');
+    /* ================= ELEMENTI DOM ================= */
+    const u1 = document.getElementById('unit-1');
+    const u2 = document.getElementById('unit-2');
+    const u3 = document.getElementById('unit-3');
+    const sep1 = document.getElementById('sep-1');
+    const sep2 = document.getElementById('sep-2');
     const dateEl = document.getElementById('date-display');
     const digitsContainer = document.getElementById('digits-container');
+    const toolSubbar = document.getElementById('tool-subbar');
+    const lapsList = document.getElementById('laps-list');
+    const progressBar = document.getElementById('timer-progress-bar');
+    const alertOverlay = document.getElementById('alert-overlay');
+    const alertTitle = document.getElementById('alert-title');
+    const alertSubtitle = document.getElementById('alert-subtitle');
+    const activeAlarmPill = document.getElementById('active-alarm-pill');
 
-    let lastH = '', lastM = '', lastS = '';
+    let appMode = 'clock'; // clock | timer | stopwatch | alarm
+    let displayFormat = 'hms';
+    let last1 = '', last2 = '', last3 = '';
     let currentAccent = '#38bdf8';
+
+    /* ================= STATO TIMER, CRONOMETRO & SVEGLIA ================= */
+    // Timer
+    let timerTotalSec = 300; // 5 min default
+    let timerRemainingSec = 300;
+    let timerRunning = false;
+
+    // Cronometro
+    let swElapsedMs = 0;
+    let swRunning = false;
+    let swLastTick = 0;
+    let swLaps = [];
+
+    // Sveglia
+    let alarmTime = null; // "HH:MM"
+    let alarmLabel = 'Sveglia';
+    let alarmTriggeredMinute = '';
+
+    function setDigits(v1, v2, v3) {
+      if (v1 !== last1) { triggerFlip(u1, v1); last1 = v1; }
+      if (v2 !== last2) { triggerFlip(u2, v2); last2 = v2; }
+      if (v3 !== last3) { triggerFlip(u3, v3); last3 = v3; }
+    }
 
     function triggerFlip(el, newValue) {
       el.textContent = newValue;
@@ -358,24 +514,228 @@
       el.classList.add('flip-animate');
     }
 
-    function updateClock() {
-      const now = new Date();
-      const h = String(now.getHours()).padStart(2, '0');
-      const m = String(now.getMinutes()).padStart(2, '0');
-      const s = String(now.getSeconds()).padStart(2, '0');
-
-      if (h !== lastH) { triggerFlip(hoursEl, h); lastH = h; }
-      if (m !== lastM) { triggerFlip(minutesEl, m); lastM = m; }
-      if (s !== lastS) { triggerFlip(secondsEl, s); lastS = s; }
-
-      const opzioniData = { weekday: 'long', day: 'numeric', month: 'long' };
-      dateEl.textContent = now.toLocaleDateString('it-IT', opzioniData);
+    function applyDigitVisibility() {
+      digitsContainer.classList.remove('only-seconds');
+      if (appMode === 'clock') {
+        if (displayFormat === 'hms') {
+          u1.style.display = sep1.style.display = 'flex';
+          u2.style.display = sep2.style.display = 'flex';
+          u3.style.display = 'flex';
+        } else if (displayFormat === 'hm') {
+          u1.style.display = sep1.style.display = 'flex';
+          u2.style.display = 'flex';
+          sep2.style.display = u3.style.display = 'none';
+        } else if (displayFormat === 's') {
+          u1.style.display = sep1.style.display = 'none';
+          u2.style.display = sep2.style.display = 'none';
+          u3.style.display = 'flex';
+          digitsContainer.classList.add('only-seconds');
+        }
+      } else {
+        // Timer, Cronometro e Sveglia mostrano sempre 3 blocchi (HH:MM:SS o MM:SS:CC)
+        u1.style.display = sep1.style.display = 'flex';
+        u2.style.display = sep2.style.display = 'flex';
+        u3.style.display = 'flex';
+      }
     }
 
-    setInterval(updateClock, 200);
-    updateClock();
+    /* ================= LOOP PRINCIPALE (100ms) ================= */
+    setInterval(() => {
+      const now = new Date();
+      const nowH = String(now.getHours()).padStart(2, '0');
+      const nowM = String(now.getMinutes()).padStart(2, '0');
+      const nowS = String(now.getSeconds()).padStart(2, '0');
+      const hhmm = `${nowH}:${nowM}`;
 
-    /* ================= CONTROLLI UI ================= */
+      // Controllo Sveglia in background in qualsiasi modalità
+      if (alarmTime && hhmm === alarmTime && alarmTriggeredMinute !== hhmm) {
+        alarmTriggeredMinute = hhmm;
+        triggerAlert(`⏰ ${alarmLabel}`, `Sono le ${alarmTime}`);
+      }
+
+      if (appMode === 'clock' || appMode === 'alarm') {
+        setDigits(nowH, nowM, nowS);
+        const opzioniData = { weekday: 'long', day: 'numeric', month: 'long' };
+        dateEl.textContent = now.toLocaleDateString('it-IT', opzioniData);
+        progressBar.style.width = '0%';
+      } 
+      else if (appMode === 'timer') {
+        const hrs = String(Math.floor(timerRemainingSec / 3600)).padStart(2, '0');
+        const mins = String(Math.floor((timerRemainingSec % 3600) / 60)).padStart(2, '0');
+        const secs = String(timerRemainingSec % 60).padStart(2, '0');
+        setDigits(hrs, mins, secs);
+        dateEl.textContent = timerRunning ? 'TIMER IN CORSO' : 'TIMER PRONTO';
+        const pct = timerTotalSec > 0 ? (timerRemainingSec / timerTotalSec) * 100 : 0;
+        progressBar.style.width = `${pct}%`;
+      } 
+      else if (appMode === 'stopwatch') {
+        if (swRunning) {
+          const delta = Date.now() - swLastTick;
+          swElapsedMs += delta;
+          swLastTick = Date.now();
+        }
+        const totalSec = Math.floor(swElapsedMs / 1000);
+        const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+        const secs = String(totalSec % 60).padStart(2, '0');
+        const tenths = String(Math.floor((swElapsedMs % 1000) / 10)).padStart(2, '0');
+        setDigits(mins, secs, tenths);
+        dateEl.textContent = 'CRONOMETRO (MIN : SEC : CENT)';
+        progressBar.style.width = '0%';
+      }
+    }, 80);
+
+    // Tick esatto ogni secondo per il Timer
+    setInterval(() => {
+      if (timerRunning && timerRemainingSec > 0) {
+        timerRemainingSec--;
+        if (timerRemainingSec === 0) {
+          timerRunning = false;
+          renderSubbar();
+          triggerAlert('⏳ TIMER TERMINATO!', 'Il conto alla rovescia è arrivato a zero.');
+        }
+      }
+    }, 1000);
+
+    /* ================= GESTIONE OVERLAY ALLARME ================= */
+    function triggerAlert(title, subtitle) {
+      alertTitle.textContent = title;
+      alertSubtitle.textContent = subtitle;
+      alertOverlay.classList.add('active');
+    }
+
+    document.getElementById('alert-stop-btn').addEventListener('click', () => {
+      alertOverlay.classList.remove('active');
+    });
+
+    document.getElementById('alert-snooze-btn').addEventListener('click', () => {
+      alertOverlay.classList.remove('active');
+      if (appMode === 'timer') {
+        timerTotalSec = 300;
+        timerRemainingSec = 300;
+        timerRunning = true;
+        renderSubbar();
+      } else {
+        const d = new Date(Date.now() + 5 * 60000);
+        alarmTime = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        updateAlarmPill();
+      }
+    });
+
+    function updateAlarmPill() {
+      if (alarmTime) {
+        activeAlarmPill.style.display = 'inline-block';
+        activeAlarmPill.textContent = `⏰ ${alarmTime} • ${alarmLabel}`;
+      } else {
+        activeAlarmPill.style.display = 'none';
+      }
+    }
+
+    /* ================= CAMBIO MODALITÀ APP & SUB-BAR ================= */
+    document.querySelectorAll('.app-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.app-mode-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        appMode = btn.dataset.app;
+        document.getElementById('clock-format-group').style.display = appMode === 'clock' ? 'flex' : 'none';
+        lapsList.innerHTML = '';
+        applyDigitVisibility();
+        renderSubbar();
+      });
+    });
+
+    function renderSubbar() {
+      toolSubbar.innerHTML = '';
+      if (appMode === 'clock') {
+        toolSubbar.classList.remove('visible');
+        return;
+      }
+
+      toolSubbar.classList.add('visible');
+
+      if (appMode === 'timer') {
+        toolSubbar.innerHTML = `
+          <button onclick="setTimerPreset(60)">1m</button>
+          <button onclick="setTimerPreset(300)">5m</button>
+          <button onclick="setTimerPreset(900)">15m</button>
+          <button onclick="setTimerPreset(1500)">25m</button>
+          <input type="number" id="custom-min" min="1" max="180" placeholder="Min" />
+          <button onclick="applyCustomTimer()">Imposta</button>
+          <button class="active" onclick="toggleTimer()">${timerRunning ? '⏸ Pausa' : '▶ Avvia'}</button>
+          <button onclick="resetTimer()">↺ Reset</button>
+        `;
+      } else if (appMode === 'stopwatch') {
+        toolSubbar.innerHTML = `
+          <button class="active" onclick="toggleStopwatch()">${swRunning ? '⏸ Pausa' : '▶ Avvia'}</button>
+          <button onclick="lapStopwatch()">🚩 Giro</button>
+          <button onclick="resetStopwatch()">↺ Azzera</button>
+        `;
+      } else if (appMode === 'alarm') {
+        toolSubbar.innerHTML = `
+          <input type="time" id="alarm-time-input" value="${alarmTime || '07:30'}" />
+          <input type="text" id="alarm-label-input" value="${alarmLabel}" placeholder="Etichetta sveglia" />
+          <button class="active" onclick="saveAlarm()">Attiva Sveglia</button>
+          ${alarmTime ? '<button onclick="clearAlarm()">Disattiva</button>' : ''}
+        `;
+      }
+    }
+
+    // Funzioni globali Sub-bar
+    window.setTimerPreset = (sec) => {
+      timerRunning = false;
+      timerTotalSec = timerRemainingSec = sec;
+      renderSubbar();
+    };
+    window.applyCustomTimer = () => {
+      const val = parseInt(document.getElementById('custom-min').value, 10);
+      if (val > 0) setTimerPreset(val * 60);
+    };
+    window.toggleTimer = () => {
+      if (timerRemainingSec === 0) timerRemainingSec = timerTotalSec;
+      timerRunning = !timerRunning;
+      renderSubbar();
+    };
+    window.resetTimer = () => {
+      timerRunning = false;
+      timerRemainingSec = timerTotalSec;
+      renderSubbar();
+    };
+
+    window.toggleStopwatch = () => {
+      swRunning = !swRunning;
+      if (swRunning) swLastTick = Date.now();
+      renderSubbar();
+    };
+    window.lapStopwatch = () => {
+      if (swElapsedMs === 0) return;
+      swLaps.unshift(`${u1.textContent}:${u2.textContent}.${u3.textContent}`);
+      swLaps = swLaps.slice(0, 4);
+      lapsList.innerHTML = swLaps.map((l, i) => `<span>Giro ${swLaps.length - i}: <strong>${l}</strong></span>`).join(' • ');
+    };
+    window.resetStopwatch = () => {
+      swRunning = false;
+      swElapsedMs = 0;
+      swLaps = [];
+      lapsList.innerHTML = '';
+      renderSubbar();
+    };
+
+    window.saveAlarm = () => {
+      const t = document.getElementById('alarm-time-input').value;
+      const lbl = document.getElementById('alarm-label-input').value.trim() || 'Sveglia';
+      if (!t) return;
+      alarmTime = t;
+      alarmLabel = lbl;
+      alarmTriggeredMinute = '';
+      updateAlarmPill();
+      renderSubbar();
+    };
+    window.clearAlarm = () => {
+      alarmTime = null;
+      updateAlarmPill();
+      renderSubbar();
+    };
+
+    /* ================= STILI, COLORI E SFONDI ================= */
     document.querySelectorAll('.style-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active'));
@@ -385,29 +745,15 @@
     });
 
     document.getElementById('display-mode').addEventListener('change', (e) => {
-      const mode = e.target.value;
-      digitsContainer.classList.remove('only-seconds');
-      if (mode === 'hms') {
-        hoursEl.style.display = sep1El.style.display = 'flex';
-        minutesEl.style.display = sep2El.style.display = 'flex';
-        secondsEl.style.display = 'flex';
-      } else if (mode === 'hm') {
-        hoursEl.style.display = sep1El.style.display = 'flex';
-        minutesEl.style.display = 'flex';
-        sep2El.style.display = secondsEl.style.display = 'none';
-      } else if (mode === 's') {
-        hoursEl.style.display = sep1El.style.display = 'none';
-        minutesEl.style.display = sep2El.style.display = 'none';
-        secondsEl.style.display = 'flex';
-        digitsContainer.classList.add('only-seconds');
-      }
+      displayFormat = e.target.value;
+      applyDigitVisibility();
     });
 
     let isRounded = true;
     document.getElementById('toggle-shape').addEventListener('click', (e) => {
       isRounded = !isRounded;
       document.documentElement.style.setProperty('--card-radius', isRounded ? '20px' : '2px');
-      e.target.textContent = isRounded ? 'Angoli: Tondi' : 'Angoli: Quadrati';
+      e.target.textContent = isRounded ? 'Tondi' : 'Quadrati';
     });
 
     document.querySelectorAll('.color-dot').forEach(dot => {
@@ -435,17 +781,11 @@
       else document.exitFullscreen();
     });
 
-    /* ================= MOTORE SFONDI ANIMATI (CANVAS) ================= */
+    /* ================= MOTORE SFONDI CANVAS ================= */
     const canvas = document.getElementById('bg-canvas');
     const ctx = canvas.getContext('2d');
     const bgImageLayer = document.getElementById('bg-image-layer');
-    const bgModeSelect = document.getElementById('bg-mode');
-
-    let bgMode = 'stars';
-    let width, height;
-    let particles = [];
-    let gridOffset = 0;
-    let timeTick = 0;
+    let bgMode = 'stars', width, height, particles = [], gridOffset = 0, timeTick = 0;
 
     function resizeCanvas() {
       width = canvas.width = window.innerWidth;
@@ -469,13 +809,12 @@
       }
     }
 
-    bgModeSelect.addEventListener('change', (e) => {
+    document.getElementById('bg-mode').addEventListener('change', (e) => {
       bgMode = e.target.value;
       bgImageLayer.classList.remove('visible');
       initParticles();
     });
 
-    // Caricamento foto personale come sfondo
     document.getElementById('upload-bg-btn').addEventListener('click', () => {
       document.getElementById('custom-bg-input').click();
     });
@@ -496,31 +835,23 @@
       ctx.clearRect(0, 0, width, height);
       timeTick += 0.01;
 
-      if (bgMode === 'oled' || bgMode === 'custom') {
-        // Nero puro o immagine custom gestita dal livello CSS
-      } 
-      else if (bgMode === 'stars') {
+      if (bgMode === 'stars') {
         particles.forEach(p => {
-          p.y += p.speedY;
-          p.x += p.speedX;
+          p.y += p.speedY; p.x += p.speedX;
           if (p.y < 0) p.y = height;
           if (p.x < 0) p.x = width;
           if (p.x > width) p.x = 0;
-
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
           ctx.fill();
         });
-      } 
-      else if (bgMode === 'rain') {
+      } else if (bgMode === 'rain') {
         ctx.strokeStyle = currentAccent;
         ctx.lineWidth = 1.2;
         particles.forEach(p => {
-          p.y += p.speedY;
-          p.x += p.speedX;
+          p.y += p.speedY; p.x += p.speedX;
           if (p.y > height) { p.y = -20; p.x = Math.random() * width; }
-
           ctx.globalAlpha = p.alpha * 0.45;
           ctx.beginPath();
           ctx.moveTo(p.x, p.y);
@@ -528,30 +859,24 @@
           ctx.stroke();
         });
         ctx.globalAlpha = 1;
-      } 
-      else if (bgMode === 'aurora') {
+      } else if (bgMode === 'aurora') {
         const x1 = width * 0.5 + Math.sin(timeTick) * (width * 0.25);
         const y1 = height * 0.45 + Math.cos(timeTick * 0.8) * (height * 0.15);
         const grad = ctx.createRadialGradient(x1, y1, 20, x1, y1, width * 0.55);
-        grad.addColorStop(0, currentAccent + '38'); // Trasparenza hex
+        grad.addColorStop(0, currentAccent + '38');
         grad.addColorStop(1, 'rgba(9, 9, 11, 0)');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, width, height);
-      } 
-      else if (bgMode === 'grid') {
+      } else if (bgMode === 'grid') {
         const horizon = height * 0.52;
         ctx.strokeStyle = currentAccent + '33';
         ctx.lineWidth = 1;
-
-        // Linee prospettiche verticali
         for (let i = -12; i <= 12; i++) {
           ctx.beginPath();
           ctx.moveTo(width / 2 + i * 35, horizon);
           ctx.lineTo(width / 2 + i * 190, height);
           ctx.stroke();
         }
-
-        // Linee orizzontali in movimento
         gridOffset = (gridOffset + 0.7) % 40;
         for (let y = horizon; y < height; y += 22) {
           const progress = (y - horizon) / (height - horizon);
@@ -564,10 +889,8 @@
           }
         }
       }
-
       requestAnimationFrame(renderBackground);
     }
-
     resizeCanvas();
     renderBackground();
 
