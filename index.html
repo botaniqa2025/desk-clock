@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DeskClock Pro — Passo 1</title>
+  <title>DeskClock Pro — Passo 2</title>
   <style>
     :root {
       --bg-color: #09090b;
-      --card-bg: #18181b;
-      --card-border: rgba(255, 255, 255, 0.08);
+      --card-bg: rgba(24, 24, 27, 0.72);
+      --card-border: rgba(255, 255, 255, 0.12);
       --text-color: #f4f4f5;
       --accent-color: #38bdf8;
       --card-radius: 20px;
@@ -32,12 +32,34 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: background-color 0.4s ease;
+      position: relative;
     }
 
-    /* Nasconde il cursore quando i controlli spariscono */
     body.idle {
       cursor: none;
+    }
+
+    /* LIVELLO SFONDO CANVAS & IMMAGINE CUSTOM */
+    #bg-canvas, #bg-image-layer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    #bg-image-layer {
+      background-size: cover;
+      background-position: center;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      filter: blur(4px) brightness(0.45);
+      transform: scale(1.03); /* Evita bordi bianchi dovuti al blur */
+    }
+
+    #bg-image-layer.visible {
+      opacity: 1;
     }
 
     /* CONTENITORE PRINCIPALE OROLOGIO */
@@ -56,8 +78,9 @@
       font-size: clamp(1rem, 2vw, 1.6rem);
       letter-spacing: 0.18em;
       text-transform: uppercase;
-      opacity: 0.65;
+      opacity: 0.75;
       font-weight: 500;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
     }
 
     .digits-row {
@@ -72,6 +95,7 @@
       color: var(--accent-color);
       opacity: 0.85;
       animation: pulseSep 1s infinite alternate;
+      text-shadow: 0 0 20px rgba(0, 0, 0, 0.6);
     }
 
     @keyframes pulseSep {
@@ -79,10 +103,12 @@
       to { opacity: 1; }
     }
 
-    /* --- STILE 1: FLIP CARD --- */
+    /* --- STILE 1: FLIP CARD (Effetto Vetro Traslucido) --- */
     .style-flip .time-unit {
       position: relative;
       background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border: 1px solid var(--card-border);
       border-radius: var(--card-radius);
       width: clamp(110px, 22vw, 260px);
@@ -93,11 +119,10 @@
       font-size: clamp(4.5rem, 13vw, 12rem);
       font-weight: 800;
       font-variant-numeric: tabular-nums;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
       overflow: hidden;
     }
 
-    /* Linea centrale tipica del Flip Clock */
     .style-flip .time-unit::after {
       content: "";
       position: absolute;
@@ -106,10 +131,9 @@
       top: 50%;
       height: 2px;
       background: rgba(0, 0, 0, 0.55);
-      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
-    /* Animazione scatto cambio numero */
     .flip-animate {
       animation: cardFlip 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -128,12 +152,14 @@
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.03em;
-      text-shadow: 0 0 35px color-mix(in srgb, var(--accent-color) 40%, transparent);
+      text-shadow: 0 4px 30px rgba(0, 0, 0, 0.8), 0 0 40px color-mix(in srgb, var(--accent-color) 45%, transparent);
     }
 
     /* --- STILE 3: CERCHI / RING --- */
     .style-circle .time-unit {
       background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border: 4px solid var(--accent-color);
       border-radius: 50%;
       width: clamp(120px, 21vw, 250px);
@@ -144,7 +170,7 @@
       font-size: clamp(3.5rem, 9vw, 8.5rem);
       font-weight: 700;
       font-variant-numeric: tabular-nums;
-      box-shadow: 0 0 30px color-mix(in srgb, var(--accent-color) 25%, transparent);
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6), 0 0 30px color-mix(in srgb, var(--accent-color) 25%, transparent);
     }
 
     /* Modalità SOLO SECONDI gigante */
@@ -157,22 +183,23 @@
     /* --- BARRA CONTROLLI FLOTTANTE (AUTO-HIDE) --- */
     #controls-bar {
       position: fixed;
-      bottom: 24px;
+      bottom: 22px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(20, 20, 24, 0.85);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(18, 18, 22, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 18px;
-      padding: 12px 18px;
+      padding: 10px 16px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: center;
-      gap: 12px;
+      gap: 10px;
+      max-width: 95vw;
       z-index: 10;
-      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.65);
       transition: opacity 0.4s ease, transform 0.4s ease;
     }
 
@@ -187,7 +214,7 @@
       align-items: center;
       gap: 6px;
       padding-right: 10px;
-      border-right: 1px solid rgba(255, 255, 255, 0.1);
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
     }
 
     .ctrl-group:last-child {
@@ -199,9 +226,9 @@
       background: rgba(255, 255, 255, 0.08);
       color: #fff;
       border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 7px 12px;
+      padding: 7px 11px;
       border-radius: 10px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.2s ease;
@@ -217,21 +244,34 @@
       border-color: var(--accent-color);
     }
 
+    select option {
+      background: #18181b;
+      color: #fff;
+    }
+
     .color-dot {
-      width: 22px;
-      height: 22px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
       padding: 0;
       border: 2px solid rgba(255, 255, 255, 0.25);
     }
 
     .color-dot.active {
-      transform: scale(1.2);
+      transform: scale(1.22);
       border-color: #fff;
+    }
+
+    #custom-bg-input {
+      display: none;
     }
   </style>
 </head>
 <body class="style-flip">
+
+  <!-- SFONDI -->
+  <div id="bg-image-layer"></div>
+  <canvas id="bg-canvas"></canvas>
 
   <!-- AREA OROLOGIO -->
   <main id="clock-stage">
@@ -263,7 +303,20 @@
       </select>
     </div>
 
-    <!-- Forma Card (per Flip) -->
+    <!-- Sfondi Dinamici -->
+    <div class="ctrl-group">
+      <select id="bg-mode" title="Sfondo animato">
+        <option value="oled">Sfondo: Nero OLED</option>
+        <option value="stars" selected>Sfondo: Stelle</option>
+        <option value="aurora">Sfondo: Aurora Fluida</option>
+        <option value="rain">Sfondo: Pioggia Relax</option>
+        <option value="grid">Sfondo: Griglia Retro</option>
+      </select>
+      <button id="upload-bg-btn" title="Carica una tua foto come sfondo">🖼️ Foto</button>
+      <input type="file" id="custom-bg-input" accept="image/*" />
+    </div>
+
+    <!-- Forma Card -->
     <div class="ctrl-group">
       <button id="toggle-shape" title="Angoli quadrati o tondi">Angoli: Tondi</button>
     </div>
@@ -281,11 +334,12 @@
     <div class="ctrl-group">
       <button id="scale-down" title="Rimpicciolisci">A-</button>
       <button id="scale-up" title="Ingrandisci">A+</button>
-      <button id="fullscreen-btn" title="Schermo Intero">⛶ Fullscreen</button>
+      <button id="fullscreen-btn" title="Schermo Intero">⛶</button>
     </div>
   </div>
 
   <script>
+    /* ================= OROLOGIO ================= */
     const hoursEl = document.getElementById('hours');
     const minutesEl = document.getElementById('minutes');
     const secondsEl = document.getElementById('seconds');
@@ -295,12 +349,12 @@
     const digitsContainer = document.getElementById('digits-container');
 
     let lastH = '', lastM = '', lastS = '';
+    let currentAccent = '#38bdf8';
 
-    // 1. AGGIORNAMENTO OROLOGIO E ANIMAZIONE SCATTO
     function triggerFlip(el, newValue) {
       el.textContent = newValue;
       el.classList.remove('flip-animate');
-      void el.offsetWidth; // Forza il reset dell'animazione CSS
+      void el.offsetWidth;
       el.classList.add('flip-animate');
     }
 
@@ -314,7 +368,6 @@
       if (m !== lastM) { triggerFlip(minutesEl, m); lastM = m; }
       if (s !== lastS) { triggerFlip(secondsEl, s); lastS = s; }
 
-      // Data in italiano
       const opzioniData = { weekday: 'long', day: 'numeric', month: 'long' };
       dateEl.textContent = now.toLocaleDateString('it-IT', opzioniData);
     }
@@ -322,7 +375,7 @@
     setInterval(updateClock, 200);
     updateClock();
 
-    // 2. CAMBIO STILE (Flip / Minimal / Cerchio)
+    /* ================= CONTROLLI UI ================= */
     document.querySelectorAll('.style-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active'));
@@ -331,11 +384,9 @@
       });
     });
 
-    // 3. MODALITÀ DISPLAY (Ore:Min:Sec / Solo Ore:Min / Solo Secondi)
     document.getElementById('display-mode').addEventListener('change', (e) => {
       const mode = e.target.value;
       digitsContainer.classList.remove('only-seconds');
-
       if (mode === 'hms') {
         hoursEl.style.display = sep1El.style.display = 'flex';
         minutesEl.style.display = sep2El.style.display = 'flex';
@@ -352,7 +403,6 @@
       }
     });
 
-    // 4. FORMA ANGOLI (Tondi / Quadrati)
     let isRounded = true;
     document.getElementById('toggle-shape').addEventListener('click', (e) => {
       isRounded = !isRounded;
@@ -360,17 +410,16 @@
       e.target.textContent = isRounded ? 'Angoli: Tondi' : 'Angoli: Quadrati';
     });
 
-    // 5. COLORI TEMA
     document.querySelectorAll('.color-dot').forEach(dot => {
       dot.addEventListener('click', () => {
         document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
         dot.classList.add('active');
-        document.documentElement.style.setProperty('--accent-color', dot.dataset.accent);
+        currentAccent = dot.dataset.accent;
+        document.documentElement.style.setProperty('--accent-color', currentAccent);
         document.documentElement.style.setProperty('--text-color', dot.dataset.text);
       });
     });
 
-    // 6. SCALA GRANDEZZA (A- / A+)
     let currentScale = 1;
     document.getElementById('scale-up').addEventListener('click', () => {
       currentScale = Math.min(1.5, +(currentScale + 0.1).toFixed(1));
@@ -381,25 +430,154 @@
       document.documentElement.style.setProperty('--clock-scale', currentScale);
     });
 
-    // 7. SCHERMO INTERO
     document.getElementById('fullscreen-btn').addEventListener('click', () => {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen();
-      } else {
-        document.exitFullscreen();
-      }
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
     });
 
-    // 8. AUTO-HIDE CONTROLLI DOPO 3 SECONDI DI INATTIVITÀ
+    /* ================= MOTORE SFONDI ANIMATI (CANVAS) ================= */
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    const bgImageLayer = document.getElementById('bg-image-layer');
+    const bgModeSelect = document.getElementById('bg-mode');
+
+    let bgMode = 'stars';
+    let width, height;
+    let particles = [];
+    let gridOffset = 0;
+    let timeTick = 0;
+
+    function resizeCanvas() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      initParticles();
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function initParticles() {
+      particles = [];
+      const count = bgMode === 'rain' ? 140 : 110;
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 2 + 0.6,
+          speedY: bgMode === 'rain' ? Math.random() * 7 + 5 : -(Math.random() * 0.35 + 0.1),
+          speedX: bgMode === 'rain' ? -0.8 : (Math.random() - 0.5) * 0.25,
+          alpha: Math.random() * 0.7 + 0.2
+        });
+      }
+    }
+
+    bgModeSelect.addEventListener('change', (e) => {
+      bgMode = e.target.value;
+      bgImageLayer.classList.remove('visible');
+      initParticles();
+    });
+
+    // Caricamento foto personale come sfondo
+    document.getElementById('upload-bg-btn').addEventListener('click', () => {
+      document.getElementById('custom-bg-input').click();
+    });
+
+    document.getElementById('custom-bg-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        bgImageLayer.style.backgroundImage = `url(${ev.target.result})`;
+        bgImageLayer.classList.add('visible');
+        bgMode = 'custom';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function renderBackground() {
+      ctx.clearRect(0, 0, width, height);
+      timeTick += 0.01;
+
+      if (bgMode === 'oled' || bgMode === 'custom') {
+        // Nero puro o immagine custom gestita dal livello CSS
+      } 
+      else if (bgMode === 'stars') {
+        particles.forEach(p => {
+          p.y += p.speedY;
+          p.x += p.speedX;
+          if (p.y < 0) p.y = height;
+          if (p.x < 0) p.x = width;
+          if (p.x > width) p.x = 0;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
+          ctx.fill();
+        });
+      } 
+      else if (bgMode === 'rain') {
+        ctx.strokeStyle = currentAccent;
+        ctx.lineWidth = 1.2;
+        particles.forEach(p => {
+          p.y += p.speedY;
+          p.x += p.speedX;
+          if (p.y > height) { p.y = -20; p.x = Math.random() * width; }
+
+          ctx.globalAlpha = p.alpha * 0.45;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - 2, p.y + 16);
+          ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+      } 
+      else if (bgMode === 'aurora') {
+        const x1 = width * 0.5 + Math.sin(timeTick) * (width * 0.25);
+        const y1 = height * 0.45 + Math.cos(timeTick * 0.8) * (height * 0.15);
+        const grad = ctx.createRadialGradient(x1, y1, 20, x1, y1, width * 0.55);
+        grad.addColorStop(0, currentAccent + '38'); // Trasparenza hex
+        grad.addColorStop(1, 'rgba(9, 9, 11, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+      } 
+      else if (bgMode === 'grid') {
+        const horizon = height * 0.52;
+        ctx.strokeStyle = currentAccent + '33';
+        ctx.lineWidth = 1;
+
+        // Linee prospettiche verticali
+        for (let i = -12; i <= 12; i++) {
+          ctx.beginPath();
+          ctx.moveTo(width / 2 + i * 35, horizon);
+          ctx.lineTo(width / 2 + i * 190, height);
+          ctx.stroke();
+        }
+
+        // Linee orizzontali in movimento
+        gridOffset = (gridOffset + 0.7) % 40;
+        for (let y = horizon; y < height; y += 22) {
+          const progress = (y - horizon) / (height - horizon);
+          const posY = y + gridOffset * progress;
+          if (posY < height) {
+            ctx.beginPath();
+            ctx.moveTo(0, posY);
+            ctx.lineTo(width, posY);
+            ctx.stroke();
+          }
+        }
+      }
+
+      requestAnimationFrame(renderBackground);
+    }
+
+    resizeCanvas();
+    renderBackground();
+
+    /* ================= AUTO-HIDE CONTROLLI ================= */
     let idleTimer;
     function resetIdleTimer() {
       document.body.classList.remove('idle');
       clearTimeout(idleTimer);
-      idleTimer = setTimeout(() => {
-        document.body.classList.add('idle');
-      }, 3000);
+      idleTimer = setTimeout(() => document.body.classList.add('idle'), 3000);
     }
-
     ['mousemove', 'mousedown', 'touchstart', 'keydown'].forEach(evt => {
       window.addEventListener(evt, resetIdleTimer);
     });
